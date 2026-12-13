@@ -79,7 +79,10 @@
   inpPxMm.value = String(state.calibPxMm[state.calibProfile]);
 
   function applyGpuTransformAndFilter() {
-    const tf = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom}) rotate(${state.rotDeg}deg) scale(${state.mirrorH ? -1 : 1}, ${state.mirrorV ? -1 : 1})`;
+    const hasTransform = (state.zoom !== 1 || state.panX !== 0 || state.panY !== 0 || state.rotDeg !== 0 || state.mirrorH || state.mirrorV);
+    const tf = hasTransform
+      ? `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom}) rotate(${state.rotDeg}deg) scale(${state.mirrorH ? -1 : 1}, ${state.mirrorV ? -1 : 1})`
+      : 'none';
 
     const r = (state.wbR / 100).toFixed(3);
     const g = (state.wbG / 100).toFixed(3);
@@ -96,10 +99,13 @@
     }
 
     const useSvg = (state.sha > 0 || state.wbR !== 100 || state.wbG !== 100 || state.wbB !== 100);
-    const flt = `brightness(${state.bri}%) contrast(${state.con}%) saturate(${state.sat}%)` +
-                (state.gray ? ' grayscale(100%)' : '') +
-                (state.invert ? ' invert(100%)' : '') +
-                (useSvg ? ' url(#yizhanFx)' : '');
+    const hasFilter = (state.bri !== 100 || state.con !== 100 || state.sat !== 100 || state.gray || state.invert || useSvg);
+    const flt = hasFilter
+      ? (`brightness(${state.bri}%) contrast(${state.con}%) saturate(${state.sat}%)` +
+         (state.gray ? ' grayscale(100%)' : '') +
+         (state.invert ? ' invert(100%)' : '') +
+         (useSvg ? ' url(#yizhanFx)' : ''))
+      : 'none';
 
     video.style.transform = tf;
     video.style.filter = flt;
@@ -119,7 +125,8 @@
     }
   }
 
-  async function listCameras() {
+  async function listCameras(preserveId) {
+    const prevId = preserveId ?? camSelect.value;
     const devices = await navigator.mediaDevices.enumerateDevices();
     const cams = devices.filter(d => d.kind === 'videoinput');
     camSelect.innerHTML = '';
@@ -127,36 +134,74 @@
       const opt = document.createElement('option');
       opt.value = c.deviceId;
       opt.textContent = c.label || `Kamera ${idx + 1}`;
-      if (/uvc|yizhan|usb|camera/i.test(c.label)) opt.selected = true;
+      if (prevId && c.deviceId === prevId) opt.selected = true;
+      else if (!prevId && /uvc|yizhan|usb|camera/i.test(c.label)) opt.selected = true;
       camSelect.appendChild(opt);
     });
     if (!cams.length) statusOverlay.textContent = 'Keine USB-Kamera gefunden';
   }
 
-  async function startCamera() {
-    if (state.stream) {
-      state.stream.getTracks().forEach(t => t.stop());
-      state.stream = null;
-    }
-    const [w, h] = resSelect.value.split('x').map(Number);
-    const constraints = {
-      video: {
-        deviceId: camSelect.value ? { exact: camSelect.value } : undefined,
-        width: { ideal: w },
-        height: { ideal: h },
-        frameRate: { ideal: 30 }
-      },
-      audio: false
+  let switching = false;
+  let streamToken = 0;
+
+  function startFpsMonitor(token) {
+    if (typeof video.requestVideoFrameCallback !== 'function') return;
+    let frames = 0;
+    let winStart = performance.now();
+    const onFrame = (now) => {
+      if (token !== streamToken) return;
+      frames++;
+      const elapsed = now - winStart;
+      if (elapsed >= 1000) {
+        const fps = (frames * 1000 / elapsed).toFixed(1);
+        statusOverlay.textContent = `Verbunden: ${video.videoWidth}×${video.videoHeight} @ ${fps} FPS`;
+        frames = 0;
+        winStart = now;
+      }
+      video.requestVideoFrameCallback(onFrame);
     };
+    video.requestVideoFrameCallback(onFrame);
+  }
+
+  async function startCamera() {
+    if (switching) return;
+    switching = true;
+    const token = ++streamToken;
+    const [w, h] = resSelect.value.split('x').map(Number);
+    statusOverlay.textContent = `Verbinde ${w}×${h}...`;
+
     try {
+      const selectedId = camSelect.value;
+      const needLabels = Array.from(camSelect.options).some(o => /^Kamera \d+$/.test(o.textContent));
+
+      if (state.stream) {
+        state.stream.getTracks().forEach(t => t.stop());
+        state.stream = null;
+        video.srcObject = null;
+        await new Promise(r => setTimeout(r, 350));
+      }
+
+      const constraints = {
+        video: {
+          deviceId: selectedId ? { exact: selectedId } : undefined,
+          width: { ideal: w },
+          height: { ideal: h },
+          frameRate: { ideal: 30 }
+        },
+        audio: false
+      };
+
       state.stream = await navigator.mediaDevices.getUserMedia(constraints);
       video.srcObject = state.stream;
       await video.play();
-      await listCameras();
-      statusOverlay.textContent = `Verbunden: ${video.videoWidth}×${video.videoHeight} (GPU)`;
+      if (needLabels) await listCameras(selectedId);
+      statusOverlay.textContent = `Verbunden: ${video.videoWidth}×${video.videoHeight} @ ... FPS`;
       state.overlayDirty = true;
+      startFpsMonitor(token);
     } catch (e) {
       statusOverlay.textContent = `Kamera-Fehler: ${e.message}`;
+    } finally {
+      switching = false;
     }
   }
 
