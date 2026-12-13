@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>YIZHAN 4K Studio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand">YIZHAN 4K <span>Studio</span></div>
+
+    <div class="group">
+      <select id="camSelect" title="USB-Kamera wählen"></select>
+      <select id="resSelect" title="Auflösung">
+        <option value="3840x2160">4K (3840×2160)</option>
+        <option value="1920x1080" selected>1080p (1920×1080)</option>
+        <option value="1280x720">720p (1280×720)</option>
+      </select>
+      <button id="btnReconnect" title="Kamera neu verbinden">↻</button>
+    </div>
+
+    <div class="group">
+      <button id="btnZoomOut" title="Zoom −">Zoom −</button>
+      <span id="zoomBadge" class="badge">1.0x</span>
+      <button id="btnZoomIn" title="Zoom +">Zoom +</button>
+      <button id="btnZoomReset" title="Ansicht zurücksetzen">1:1</button>
+    </div>
+
+    <div class="group">
+      <button id="btnRotate" title="90° drehen (R)">↻ 90°</button>
+      <button id="btnMirrorH" title="Horizontal spiegeln">⇄ H</button>
+      <button id="btnMirrorV" title="Vertikal spiegeln">⇅ V</button>
+    </div>
+
+    <div class="group">
+      <button id="btnFreeze" title="Standbild (F)">❄ Standbild</button>
+      <button id="btnSplit" title="Split-Screen Vergleich">◧ Vergleich</button>
+    </div>
+
+    <div class="group">
+      <button id="btnSnap" class="primary" title="Foto speichern (S)">📷 Foto</button>
+      <button id="btnRec" class="rec" title="Video aufnehmen (V)">● Aufnahme</button>
+      <span id="recTimer" class="rec-timer hidden">00:00</span>
+    </div>
+
+    <div class="group right">
+      <button id="btnFullscreen" title="Vollbild">⛶</button>
+      <button id="btnSidebar" title="Seitenleiste ein/aus">☰</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="viewport" id="viewport">
+      <video id="video" autoplay playsinline muted class="hidden"></video>
+      <canvas id="canvas"></canvas>
+      <div id="statusOverlay" class="status-pill">Initialisiere USB-Kamera...</div>
+      <div id="calibBanner" class="calib-banner hidden">
+        Kalibrierung: Klicke Start- und Endpunkt einer bekannten Strecke (<span id="calibMmLabel">1.0</span> mm)
+        <button id="btnCalibCancel">Abbrechen</button>
+      </div>
+    </section>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="panel">
+        <h3>Bild &amp; Farben</h3>
+        <div class="toggle-row">
+          <button id="btnInvert" class="toggle">Positiv / Negativ</button>
+          <button id="btnGray" class="toggle">Schwarz / Weiß</button>
+        </div>
+        <div class="slider-row"><label>Helligkeit</label><input id="slBri" type="range" min="0" max="200" value="100"><span id="valBri">100%</span></div>
+        <div class="slider-row"><label>Kontrast</label><input id="slCon" type="range" min="0" max="200" value="100"><span id="valCon">100%</span></div>
+        <div class="slider-row"><label>Sättigung</label><input id="slSat" type="range" min="0" max="200" value="100"><span id="valSat">100%</span></div>
+        <div class="slider-row"><label>Schärfe</label><input id="slSha" type="range" min="0" max="100" value="0"><span id="valSha">0</span></div>
+        <div class="sub-head">
+          <span>Weißabgleich</span>
+          <button id="btnWbAuto" class="mini">Auto-Abgleich</button>
+        </div>
+        <div class="slider-row"><label>Rot (R)</label><input id="slWbR" type="range" min="50" max="150" value="100"><span id="valWbR">100%</span></div>
+        <div class="slider-row"><label>Grün (G)</label><input id="slWbG" type="range" min="50" max="150" value="100"><span id="valWbG">100%</span></div>
+        <div class="slider-row"><label>Blau (B)</label><input id="slWbB" type="range" min="50" max="150" value="100"><span id="valWbB">100%</span></div>
+        <button id="btnResetColor" class="full-btn">Bildwerte zurücksetzen</button>
+      </div>
+
+      <div class="panel">
+        <h3>Fokus-Peaking (Scharfstellen)</h3>
+        <div class="toggle-row">
+          <button id="btnPeaking" class="toggle">Peaking: Aus</button>
+          <select id="peakingColor">
+            <option value="green">Grün</option>
+            <option value="red">Rot</option>
+            <option value="cyan">Cyan</option>
+          </select>
+        </div>
+        <div class="slider-row"><label>Schwelle</label><input id="slPeakThresh" type="range" min="15" max="140" value="45"><span id="valPeakThresh">45</span></div>
+      </div>
+
+      <div class="panel">
+        <h3>Messen &amp; Kalibrieren</h3>
+        <div class="tool-grid">
+          <button class="tool active" data-tool="none">Aus</button>
+          <button class="tool" data-tool="line">Strecke</button>
+          <button class="tool" data-tool="angle">Winkel</button>
+          <button class="tool" data-tool="circle">Kreis</button>
+        </div>
+        <div class="sub-head">
+          <span>Raster-Overlay</span>
+          <select id="gridMode">
+            <option value="1">Fadenkreuz</option>
+            <option value="2" selected>Mess-Skala</option>
+            <option value="3">Vollraster</option>
+            <option value="0">Aus</option>
+          </select>
+        </div>
+        <div class="sub-head">
+          <span>Profil</span>
+          <select id="calibProfile">
+            <option value="0">Profil 1</option>
+            <option value="1" selected>Profil 2</option>
+            <option value="2">Profil 3</option>
+            <option value="3">Profil 4</option>
+          </select>
+        </div>
+        <div class="slider-row">
+          <label>px / mm</label>
+          <input id="inpPxMm" type="number" min="10" max="5000" step="1" value="120">
+        </div>
+        <div class="calib-row">
+          <input id="inpCalibMm" type="number" min="0.05" max="100" step="0.1" value="1.0" title="Bekannte Länge in mm">
+          <span>mm</span>
+          <button id="btnCalibStart">Per Maus kalibrieren</button>
+        </div>
+        <div class="toggle-row" style="margin-top:8px">
+          <label class="chk"><input id="chkSnapOverlay" type="checkbox" checked> Overlay im Foto</label>
+          <button id="btnClearMeas" class="mini">Messungen löschen</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Vergleich (Split-Screen)</h3>
+        <div class="toggle-row">
+          <button id="btnRefCapture">Aktuelles Bild als Ref</button>
+          <button id="btnRefLoad">Bild laden</button>
+          <input id="refFile" type="file" accept="image/*" class="hidden">
+        </div>
+        <div class="slider-row"><label>Teilung</label><input id="slSplit" type="range" min="5" max="95" value="50"><span id="valSplit">50%</span></div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

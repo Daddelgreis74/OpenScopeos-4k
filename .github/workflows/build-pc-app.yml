@@ -1,0 +1,46 @@
+name: Build YIZHAN 4K Studio (PC App)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'pc-app/**'
+      - '.github/workflows/build-pc-app.yml'
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-win:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+
+      - name: Install dependencies
+        working-directory: pc-app
+        run: npm install
+
+      - name: Build Windows Portable EXE
+        working-directory: pc-app
+        run: npm run dist
+
+      - name: Upload Windows Portable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yizhan-4k-studio-win-portable
+          path: pc-app/dist/YIZHAN-4K-Studio-Portable.exe
+
+      - name: Attach to GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: pc-app/dist/YIZHAN-4K-Studio-Portable.exe

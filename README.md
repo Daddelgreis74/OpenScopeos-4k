@@ -91,3 +91,14 @@ Beim Booten startet die Kamera über **ConfigFS + Microsoft-OS-Deskriptoren (`MS
 Jeder Push auf `main` und jeder `v*`-Tag baut über `.github/workflows/build.yml` im `ubuntu:18.04`-Container (`g++-arm-linux-gnueabihf`, `glibc 2.27` → 100 % kompatibel zu `glibc 2.30`) die Binaries `yizhan_app`, `yizhan_flash` und `yizhan_probe` und schnürt `yizhan-4k-sdcard.zip`.
 
 Mit `scripts/pack_firmware.ps1` wird daraus das Flash-Update `yizhan-update.tar.gz` sowie das vollständige 16-MiB-SPI-Image erzeugt.
+
+---
+
+## YIZHAN 4K Studio (Windows USB-PC-App in `pc-app/`)
+
+Unter `pc-app/` liegt die dazugehörige deutsche Desktop-App (**Electron**) für den USB-UVC-Betrieb am PC:
+- **Live-Ansicht & Steuerung:** Zoom (`+`/`−` & Mausrad, Panning), `90°`-Drehen, Spiegeln (`H`/`V`), Standbild, Split-Screen-Referenzvergleich.
+- **Bildbearbeitung in Echtzeit:** Positiv/Negativ, Schwarz/Weiß, Helligkeit, Kontrast, Sättigung, Schärfe-Filter, Auto-1-Klick-Weißabgleich + RGB-Regler, **Echtzeit-Fokus-Peaking** (Rot/Grün/Cyan).
+- **Messen & Aufnehmen:** Strecke (`mm`/`µm`), Winkel (`°`), Kreis (`Ø`/`mm²`), 4 Kalibrierungs-Profile (`P1–P4`), Foto-Snapshot (PNG mit/ohne Overlay) & Video-Aufnahme (WebM).
+- **Cloud-Build:** `.github/workflows/build-pc-app.yml` baut automatisch `YIZHAN-4K-Studio-Portable.exe` mit Node.js LTS (`lts/*`).
+
