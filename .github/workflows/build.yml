@@ -10,25 +10,23 @@ on:
 jobs:
   build-arm:
     runs-on: ubuntu-latest
-    container:
-      image: ubuntu:18.04
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install ARM cross-compiler and build tools
+      - name: Cross-compile for ARMv7 (glibc 2.27 compatible via ubuntu:18.04)
         run: |
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            cmake make g++-arm-linux-gnueabihf zip ca-certificates
-
-      - name: Configure and build (armv7-a hard-float, glibc 2.27 compatible)
-        run: |
-          cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/arm-linux-gnueabihf.cmake -DCMAKE_BUILD_TYPE=Release
-          cmake --build build -j"$(nproc)"
-          arm-linux-gnueabihf-strip build/yizhan_probe
-          file build/yizhan_probe || true
+          docker run --rm -v "${{ github.workspace }}:/work" -w /work ubuntu:18.04 bash -c '
+            set -e
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+              cmake make g++-arm-linux-gnueabihf file ca-certificates
+            cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/arm-linux-gnueabihf.cmake -DCMAKE_BUILD_TYPE=Release
+            cmake --build build -j"$(nproc)"
+            arm-linux-gnueabihf-strip build/yizhan_probe
+            file build/yizhan_probe
+          '
 
       - name: Package SD card bundle
         run: |
