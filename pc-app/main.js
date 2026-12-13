@@ -1,8 +1,9 @@
 const { app, BrowserWindow, session, ipcMain, shell } = require('electron');
 const path = require('path');
-const { autoUpdater } = require('electron-updater');
+const updater = require('./updater');
 
 let mainWin = null;
+let pendingAsset = null;
 
 function sendUpdateStatus(payload) {
   if (mainWin && !mainWin.isDestroyed()) {
@@ -10,81 +11,66 @@ function sendUpdateStatus(payload) {
   }
 }
 
-function setupUpdater() {
-  autoUpdater.autoDownload = false;
-  autoUpdater.autoInstallOnAppQuit = true;
-
-  autoUpdater.on('checking-for-update', () => {
+async function runUpdateCheck(silent = false) {
+  if (!silent) {
     sendUpdateStatus({ state: 'checking', message: 'Suche nach Updates...' });
-  });
-
-  autoUpdater.on('update-available', (info) => {
-    sendUpdateStatus({
-      state: 'available',
-      version: info.version,
-      message: `Neue Version v${info.version} verfügbar!`
-    });
-  });
-
-  autoUpdater.on('update-not-available', () => {
-    sendUpdateStatus({
-      state: 'up-to-date',
-      message: `Aktuell (v${app.getVersion()})`
-    });
-  });
-
-  autoUpdater.on('download-progress', (p) => {
-    const pct = Math.round(p.percent || 0);
-    sendUpdateStatus({
-      state: 'downloading',
-      percent: pct,
-      message: `Lade Update... ${pct}%`
-    });
-  });
-
-  autoUpdater.on('update-downloaded', (info) => {
-    sendUpdateStatus({
-      state: 'downloaded',
-      version: info.version,
-      message: `v${info.version} geladen – bereit zur Installation`
-    });
-  });
-
-  autoUpdater.on('error', (err) => {
+  }
+  try {
+    const res = await updater.checkForUpdates(app.getVersion());
+    if (res.available && res.asset) {
+      pendingAsset = res.asset;
+      sendUpdateStatus({
+        state: 'available',
+        version: res.latestVersion,
+        message: `Neue Version v${res.latestVersion} verfügbar!`
+      });
+    } else {
+      pendingAsset = null;
+      if (!silent) {
+        sendUpdateStatus({
+          state: 'up-to-date',
+          message: `Aktuell (v${app.getVersion()})`
+        });
+      }
+    }
+  } catch (err) {
+    if (silent) return;
     const raw = (err && err.message) ? err.message : String(err || 'Unbekannter Fehler');
-    const isPrivateOrMissing = /404|401|403|ERR_HTTP_RESPONSE_CODE_FAILURE|latest\.yml/i.test(raw);
+    const isPrivateOrMissing = /404|401|403/i.test(raw);
     sendUpdateStatus({
       state: 'error',
       message: isPrivateOrMissing
         ? 'Auto-Update nicht erreichbar (Repo privat oder kein Release) – nutze „GitHub Releases“.'
         : `Update-Fehler: ${raw}`
     });
-  });
+  }
+}
 
+async function runDownloadAndInstall() {
+  if (!pendingAsset) return;
+  try {
+    await updater.downloadAndInstall(
+      pendingAsset,
+      (pct) => {
+        sendUpdateStatus({
+          state: 'downloading',
+          percent: pct,
+          message: `Lade Update... ${pct}%`
+        });
+      },
+      app
+    );
+  } catch (err) {
+    const raw = (err && err.message) ? err.message : String(err || 'Unbekannter Fehler');
+    sendUpdateStatus({ state: 'error', message: `Download fehlgeschlagen: ${raw}` });
+  }
+}
+
+function setupUpdater() {
   ipcMain.handle('app:get-version', () => app.getVersion());
-
-  ipcMain.handle('update:check', async () => {
-    try {
-      await autoUpdater.checkForUpdates();
-    } catch (err) {
-      const raw = (err && err.message) ? err.message : String(err || 'Unbekannter Fehler');
-      sendUpdateStatus({ state: 'error', message: `Update-Prüfung fehlgeschlagen: ${raw}` });
-    }
-  });
-
-  ipcMain.handle('update:download', async () => {
-    try {
-      await autoUpdater.downloadUpdate();
-    } catch (err) {
-      const raw = (err && err.message) ? err.message : String(err || 'Unbekannter Fehler');
-      sendUpdateStatus({ state: 'error', message: `Download fehlgeschlagen: ${raw}` });
-    }
-  });
-
-  ipcMain.handle('update:install', () => {
-    autoUpdater.quitAndInstall(false, true);
-  });
-
+  ipcMain.handle('update:check', () => runUpdateCheck(false));
+  ipcMain.handle('update:download', () => runDownloadAndInstall());
+  ipcMain.handle('update:install', () => runDownloadAndInstall());
   ipcMain.handle('update:open-releases', () => {
     shell.openExternal('https://github.com/Daddelgreis74/yizhan-4k-firmware/releases');
   });
@@ -118,9 +104,7 @@ function createWindow() {
 
   mainWin.webContents.once('did-finish-load', () => {
     if (app.isPackaged) {
-      setTimeout(() => {
-        autoUpdater.checkForUpdates().catch(() => {});
-      }, 4000);
+      setTimeout(() => runUpdateCheck(true), 4000);
     }
   });
 }

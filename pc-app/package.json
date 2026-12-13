@@ -7,9 +7,6 @@
     "start": "electron .",
     "dist": "electron-builder --win nsis portable --publish never"
   },
-  "dependencies": {
-    "electron-updater": "^6.3.9"
-  },
   "devDependencies": {
     "electron": "^35.0.0",
     "electron-builder": "^25.1.8"
@@ -23,15 +20,9 @@
     "files": [
       "main.js",
       "preload.js",
+      "updater.js",
       "renderer/**/*",
       "assets/**/*"
-    ],
-    "publish": [
-      {
-        "provider": "github",
-        "owner": "Daddelgreis74",
-        "repo": "yizhan-4k-firmware"
-      }
     ],
     "win": {
       "icon": "assets/icon.ico",
