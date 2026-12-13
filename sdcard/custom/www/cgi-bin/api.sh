@@ -39,7 +39,7 @@ fi
 if [ "$CMD" = "fifo" ]; then
 	OK=0
 	case "$ARG" in
-		"capture"|"rec 0"|"rec 1"|"onepushawb"|"wb 0"|"3a 0"|"3a 1"|"flicker 50"|"flicker 60"|"BlackWhite 0"|"BlackWhite 1"|"NegativeFile 0"|"NegativeFile 1"|"flip 0"|"flip 1"|"hdr 0"|"hdr 1")
+		"capture"|"rec 0"|"rec 1"|"onepushawb"|"wb 0"|"3a 0"|"3a 1"|"flicker 50"|"flicker 60"|"BlackWhite 0"|"BlackWhite 1"|"NegativeFile 0"|"NegativeFile 1"|"flip 0"|"flip 1")
 			OK=1 ;;
 		testfreeze\ [0-3]|zoom\ [0-3]|Noise\ [0-3])
 			OK=1 ;;

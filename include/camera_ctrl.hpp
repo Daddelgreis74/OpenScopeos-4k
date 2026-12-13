@@ -59,7 +59,6 @@ struct CameraSettings {
     int sharpness = 60;      // 0..1000
     int ev = 0;              // -6..+6
     int nr_level = 1;        // 0..3
-    int hdr = 0;             // 0=Aus, 1=Ein
     int flip = 0;            // 0=Normal, 1=Gedreht
     int flicker_50hz = 1;    // 1=50Hz, 0=60Hz
     int effect_mode = 0;     // 0=Normal, 1=S/W, 2=Negativ
@@ -94,7 +93,6 @@ struct CameraSettings {
                 else if (std::strcmp(k, "sharpness") == 0) sharpness = v;
                 else if (std::strcmp(k, "ev") == 0) ev = v;
                 else if (std::strcmp(k, "nr_level") == 0) nr_level = v;
-                else if (std::strcmp(k, "hdr") == 0) hdr = v;
                 else if (std::strcmp(k, "flip") == 0) flip = v;
                 else if (std::strcmp(k, "flicker_50hz") == 0) flicker_50hz = v;
                 else if (std::strcmp(k, "effect_mode") == 0) effect_mode = v;
@@ -120,7 +118,6 @@ struct CameraSettings {
         std::fprintf(f, "sharpness=%d\n", sharpness);
         std::fprintf(f, "ev=%d\n", ev);
         std::fprintf(f, "nr_level=%d\n", nr_level);
-        std::fprintf(f, "hdr=%d\n", hdr);
         std::fprintf(f, "flip=%d\n", flip);
         std::fprintf(f, "flicker_50hz=%d\n", flicker_50hz);
         std::fprintf(f, "effect_mode=%d\n", effect_mode);
