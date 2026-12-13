@@ -58,7 +58,7 @@ if [ -f /mnt/mmc/custom/devmode ]; then
 	fi
 	busybox tcpsvd -vE 0.0.0.0 21 busybox ftpd -w / &
 	if [ -d /mnt/mmc/custom/www ]; then
-		chmod +x /mnt/mmc/custom/www/cgi-bin/api.sh 2>/dev/null
+		chmod +x /mnt/mmc/custom/yizhan_snap /mnt/mmc/custom/www/cgi-bin/*.sh 2>/dev/null
 		mkdir -p /mnt/mmc/DCIM
 		ln -sfn /mnt/mmc/DCIM /mnt/mmc/custom/www/dcim
 		busybox httpd -p 80 -h /mnt/mmc/custom/www &
