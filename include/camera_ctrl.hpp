@@ -59,7 +59,8 @@ struct CameraSettings {
     int sharpness = 60;      // 0..1000
     int ev = 0;              // -6..+6
     int nr_level = 1;        // 0..3
-    int flip = 0;            // 0=Normal, 1=Gedreht
+    int mirror_h = 0;        // 0=Aus, 1=Ein (Mirror 0/1)
+    int mirror_v = 0;        // 0=Aus, 1=Ein (Flip 0/1)
     int flicker_50hz = 1;    // 1=50Hz, 0=60Hz
     int effect_mode = 0;     // 0=Normal, 1=S/W, 2=Negativ
     int wb_mode = 0;         // 0=Auto, 1=Once
@@ -93,7 +94,8 @@ struct CameraSettings {
                 else if (std::strcmp(k, "sharpness") == 0) sharpness = v;
                 else if (std::strcmp(k, "ev") == 0) ev = v;
                 else if (std::strcmp(k, "nr_level") == 0) nr_level = v;
-                else if (std::strcmp(k, "flip") == 0) flip = v;
+                else if (std::strcmp(k, "mirror_h") == 0) mirror_h = v;
+                else if (std::strcmp(k, "mirror_v") == 0) mirror_v = v;
                 else if (std::strcmp(k, "flicker_50hz") == 0) flicker_50hz = v;
                 else if (std::strcmp(k, "effect_mode") == 0) effect_mode = v;
                 else if (std::strcmp(k, "calib_profile") == 0 && v >= 0 && v < 4) calib_profile = v;
@@ -118,7 +120,8 @@ struct CameraSettings {
         std::fprintf(f, "sharpness=%d\n", sharpness);
         std::fprintf(f, "ev=%d\n", ev);
         std::fprintf(f, "nr_level=%d\n", nr_level);
-        std::fprintf(f, "flip=%d\n", flip);
+        std::fprintf(f, "mirror_h=%d\n", mirror_h);
+        std::fprintf(f, "mirror_v=%d\n", mirror_v);
         std::fprintf(f, "flicker_50hz=%d\n", flicker_50hz);
         std::fprintf(f, "effect_mode=%d\n", effect_mode);
         std::fprintf(f, "calib_profile=%d\n", calib_profile);

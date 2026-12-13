@@ -24,7 +24,8 @@ enum class SettingId {
     Saturation,
     Sharpness,
     Noise,
-    Flip,
+    MirrorH,
+    MirrorV,
     Flicker,
     Effect,
     Grid,
@@ -74,8 +75,12 @@ static void apply_setting(const MenuItem& item) {
             std::snprintf(cmd, sizeof(cmd), "Noise %d", *item.value);
             send_fifo(cmd);
             break;
-        case SettingId::Flip:
-            std::snprintf(cmd, sizeof(cmd), "flip %d", *item.value);
+        case SettingId::MirrorH:
+            std::snprintf(cmd, sizeof(cmd), "Mirror %d", *item.value);
+            send_fifo(cmd);
+            break;
+        case SettingId::MirrorV:
+            std::snprintf(cmd, sizeof(cmd), "Flip %d", *item.value);
             send_fifo(cmd);
             break;
         case SettingId::Flicker:
@@ -282,7 +287,8 @@ int main(int argc, char** argv) {
         {SettingId::Saturation, "Sättigung",       &cfg.saturation,     0, 127,  5,  nullptr,    0},
         {SettingId::Sharpness,  "Schärfe",         &cfg.sharpness,      0, 1000, 20, nullptr,    0},
         {SettingId::Noise,      "Rauschminderung", &cfg.nr_level,       0, 3,    1,  nullptr,    0},
-        {SettingId::Flip,       "Bild drehen",     &cfg.flip,           0, 1,    1,  kOnOff,     2},
+        {SettingId::MirrorH,    "Spiegeln H",      &cfg.mirror_h,       0, 1,    1,  kOnOff,     2},
+        {SettingId::MirrorV,    "Spiegeln V",      &cfg.mirror_v,       0, 1,    1,  kOnOff,     2},
         {SettingId::Flicker,    "Netzfrequenz",    &cfg.flicker_50hz,   0, 1,    1,  kFlicker,   2},
         {SettingId::Effect,     "Farbeffekt",      &cfg.effect_mode,    0, 2,    1,  kEffects,   3},
         {SettingId::Grid,         "Overlay-Raster",  &cfg.grid_mode,      0, 3,    1,  kGridNames,    4},
