@@ -1,0 +1,82 @@
+#!/bin/sh
+# ==============================================================================
+# YIZHAN-4K-ULTRA-HD - MicroSD Custom Boot Script (/mnt/mmc/custom/boot.sh)
+# Wird automatisch von /bootconfig/demo.sh gestartet, wenn diese Datei existiert.
+# ==============================================================================
+
+pidof cardv >/dev/null && exit 0
+LOG=/mnt/mmc/custom/boot.log
+exec > "$LOG" 2>&1
+echo "[CUSTOM] MicroSD boot.sh gestartet: $(date)"
+
+# 1. Deutsche UI-Sprachdatei ueberlagern (kein Flash-Schreibzugriff noetig)
+if [ -f /mnt/mmc/custom/zh_CN.json ]; then
+	mount --bind /mnt/mmc/custom/zh_CN.json /customer/UI/res/lang/zh_CN.json
+	echo "[CUSTOM] Deutsche Sprachdatei eingebunden."
+fi
+
+# 2. Sprache in nvconf auf Deutsch setzen
+nvconf set 0 Camera.Menu.Language German 2>/dev/null
+
+# 3. USB-Modus waehlen: Existiert /mnt/mmc/custom/devmode -> USB-Netzwerk (RNDIS),
+#    sonst normaler USB-UVC-Webcam-Modus.
+if [ -f /mnt/mmc/custom/devmode ]; then
+	echo "[CUSTOM] DEVMODE aktiv: Lade USB-RNDIS Netzwerk via ConfigFS (192.168.10.1)..."
+	passwd -d root 2>/dev/null
+	insmod /customer/modules/4.9.227/udc-core.ko
+	insmod /customer/modules/4.9.227/libcomposite.ko
+	insmod /customer/wifi/u_ether.ko
+	insmod /customer/wifi/usb_f_rndis.ko
+	insmod /customer/modules/4.9.227/udc-msb250x.ko
+
+	G=/customer/config/usb_gadget/g_rndis
+	mkdir -p $G/strings/0x409 $G/functions/rndis.usb0 $G/configs/c.1/strings/0x409
+	echo 0x1d6b > $G/idVendor
+	echo 0x0104 > $G/idProduct
+	echo 0x0100 > $G/bcdDevice
+	echo 0x0200 > $G/bcdUSB
+	echo 0xEF > $G/bDeviceClass
+	echo 0x02 > $G/bDeviceSubClass
+	echo 0x01 > $G/bDeviceProtocol
+	echo 1 > $G/os_desc/use
+	echo 0xcd > $G/os_desc/b_vendor_code
+	echo MSFT100 > $G/os_desc/qw_sign
+	echo "YIZHAN4K" > $G/strings/0x409/serialnumber
+	echo "YIZHAN" > $G/strings/0x409/manufacturer
+	echo "YIZHAN-4K-RNDIS" > $G/strings/0x409/product
+	echo RNDIS > $G/functions/rndis.usb0/os_desc/interface.rndis/compatible_id
+	echo 5162001 > $G/functions/rndis.usb0/os_desc/interface.rndis/sub_compatible_id
+	echo "RNDIS" > $G/configs/c.1/strings/0x409/configuration
+	ln -s $G/functions/rndis.usb0 $G/configs/c.1/
+	ln -s $G/configs/c.1 $G/os_desc/
+	UDC=`ls /sys/class/udc | head -n 1`
+	echo "$UDC" > $G/UDC
+
+	if ! ifconfig usb0 192.168.10.1 netmask 255.255.255.0 up; then
+		echo "[CUSTOM] usb0 fehlgeschlagen, dmesg-Auszug:"
+		dmesg | tail -n 15
+	fi
+	busybox tcpsvd -vE 0.0.0.0 21 busybox ftpd -w / &
+	busybox httpd -p 80 -h /customer/wifi/webserver/www &
+else
+	echo "[CUSTOM] Standard-Modus: Lade USB-UVC-Webcam..."
+	insmod /customer/modules/4.9.227/cfg80211.ko
+	insmod /customer/modules/4.9.227/videobuf2-core.ko
+	insmod /customer/modules/4.9.227/videobuf2-v4l2.ko
+	insmod /customer/modules/4.9.227/videobuf2-memops.ko
+	insmod /customer/modules/4.9.227/videobuf2-vmalloc.ko
+	insmod /customer/modules/4.9.227/udc-core.ko
+	insmod /customer/modules/4.9.227/libcomposite.ko
+	insmod /customer/modules/4.9.227/usb_f_uvc.ko
+	insmod /customer/modules/4.9.227/udc-msb250x.ko
+	insmod /customer/modules/4.9.227/g_webcam.ko streaming_maxpacket=3072 uac_function_enable=0
+fi
+
+# 4. Kamera-Anwendung mit optimierter 4K-Konfiguration starten
+if [ -f /mnt/mmc/custom/default.ini ]; then
+	echo "[CUSTOM] Starte cardv mit /mnt/mmc/custom/default.ini ..."
+	cardv /mnt/mmc/custom/default.ini &
+else
+	echo "[CUSTOM] Starte cardv mit Standard-default.ini ..."
+	cardv /bootconfig/bin/default.ini &
+fi

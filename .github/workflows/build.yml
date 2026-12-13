@@ -1,0 +1,50 @@
+name: Build YIZHAN 4K Firmware
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-arm:
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:18.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install ARM cross-compiler and build tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            cmake make g++-arm-linux-gnueabihf zip ca-certificates
+
+      - name: Configure and build (armv7-a hard-float, glibc 2.27 compatible)
+        run: |
+          cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/arm-linux-gnueabihf.cmake -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j"$(nproc)"
+          arm-linux-gnueabihf-strip build/yizhan_probe
+          file build/yizhan_probe || true
+
+      - name: Package SD card bundle
+        run: |
+          mkdir -p dist/custom
+          cp build/yizhan_probe dist/custom/
+          cp sdcard/custom/* dist/custom/ 2>/dev/null || true
+          (cd dist && zip -r ../yizhan-4k-sdcard.zip custom)
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yizhan-4k-sdcard
+          path: yizhan-4k-sdcard.zip
+
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: yizhan-4k-sdcard.zip
