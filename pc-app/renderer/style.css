@@ -45,7 +45,24 @@ button.full-btn { width: 100%; margin-top: 8px; }
   flex: 1; position: relative; background: #050811;
   display: flex; align-items: center; justify-content: center; overflow: hidden;
 }
-#canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+#video, #frozenLayer {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; transform-origin: center center;
+  will-change: transform, filter; pointer-events: none;
+}
+#splitLayer {
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+}
+#refImgEl {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+}
+.split-line {
+  position: absolute; top: 0; bottom: 0; width: 2px; background: var(--warn); pointer-events: none;
+}
+#canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  display: block; cursor: crosshair; background: transparent;
+}
 
 .status-pill {
   position: absolute; left: 14px; bottom: 14px;

@@ -50,8 +50,22 @@
   </header>
 
   <main class="workspace">
+    <svg width="0" height="0" style="position:absolute">
+      <defs>
+        <filter id="yizhanFx" color-interpolation-filters="sRGB">
+          <feColorMatrix id="wbMatrix" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/>
+          <feConvolveMatrix id="sharpMatrix" order="3" preserveAlpha="true" kernelMatrix="0 0 0 0 1 0 0 0 0"/>
+        </filter>
+      </defs>
+    </svg>
+
     <section class="viewport" id="viewport">
-      <video id="video" autoplay playsinline muted class="hidden"></video>
+      <video id="video" autoplay playsinline muted></video>
+      <img id="frozenLayer" class="hidden" alt="Standbild">
+      <div id="splitLayer" class="hidden">
+        <img id="refImgEl" alt="Referenz">
+      </div>
+      <div id="splitLine" class="split-line hidden"></div>
       <canvas id="canvas"></canvas>
       <div id="statusOverlay" class="status-pill">Initialisiere USB-Kamera...</div>
       <div id="calibBanner" class="calib-banner hidden">
