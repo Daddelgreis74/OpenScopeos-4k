@@ -20,7 +20,7 @@ public:
             "libmi_common.so"
         };
         for (const char* lib : preloads) {
-            void* h = dlopen(lib, RTLD_NOW | RTLD_GLOBAL);
+            void* h = dlopen(lib, RTLD_LAZY | RTLD_GLOBAL);
             if (verbose) std::printf("  preload(%s): %s\n", lib, h ? "OK" : dlerror());
             if (h) handles_.push_back(h);
         }
@@ -34,7 +34,7 @@ public:
         };
         int ok = 0;
         for (const char* lib : mi_libs) {
-            void* h = dlopen(lib, RTLD_NOW | RTLD_GLOBAL);
+            void* h = dlopen(lib, RTLD_LAZY | RTLD_GLOBAL);
             if (verbose) std::printf("  dlopen(%s): %s\n", lib, h ? "OK" : dlerror());
             if (h) {
                 ok++;
@@ -55,23 +55,24 @@ private:
 struct CameraSettings {
     int brightness = 50;     // 0..100
     int contrast = 50;       // 0..100
-    int saturation = 50;     // 0..100
-    int sharpness = 4;       // 0..10
+    int saturation = 50;     // 0..127
+    int sharpness = 60;      // 0..1000
     int ev = 0;              // -6..+6
     int nr_level = 1;        // 0..3
     int hdr = 0;             // 0=Aus, 1=Ein
+    int flip = 0;            // 0=Normal, 1=Gedreht
     int flicker_50hz = 1;    // 1=50Hz, 0=60Hz
     int effect_mode = 0;     // 0=Normal, 1=S/W, 2=Negativ
     int wb_mode = 0;         // 0=Auto, 1=Once
     int ae_manual = 0;       // 0=Auto (AE), 1=Manuell (ME)
-    int zoom_x10 = 10;       // 10..40 (1.0x..4.0x)
+    int zoom_idx = 0;        // 0=1.0x, 1=2.0x, 2=3.0x, 3=4.0x
     int grid_mode = 1;       // 0=Aus, 1=Fadenkreuz, 2=Mess-Skala, 3=Vollraster
     int px_per_mm = 120;     // Kalibrierung fuer Mess-Skala (px pro mm)
     int show_statusbar = 1;  // 0=Aus, 1=Ein
 
     // Laufzeit-Status (nicht gespeichert)
     bool recording = false;
-    bool frozen = false;
+    int freeze_mode = 0;     // 0=Aus, 1=Standbild, 2=Links, 3=Rechts
 
     void load(const char* path = "/mnt/mmc/custom/yizhan_app.cfg") {
         FILE* f = std::fopen(path, "r");
@@ -88,6 +89,7 @@ struct CameraSettings {
                 else if (std::strcmp(k, "ev") == 0) ev = v;
                 else if (std::strcmp(k, "nr_level") == 0) nr_level = v;
                 else if (std::strcmp(k, "hdr") == 0) hdr = v;
+                else if (std::strcmp(k, "flip") == 0) flip = v;
                 else if (std::strcmp(k, "flicker_50hz") == 0) flicker_50hz = v;
                 else if (std::strcmp(k, "effect_mode") == 0) effect_mode = v;
                 else if (std::strcmp(k, "px_per_mm") == 0) px_per_mm = v;
@@ -108,6 +110,7 @@ struct CameraSettings {
         std::fprintf(f, "ev=%d\n", ev);
         std::fprintf(f, "nr_level=%d\n", nr_level);
         std::fprintf(f, "hdr=%d\n", hdr);
+        std::fprintf(f, "flip=%d\n", flip);
         std::fprintf(f, "flicker_50hz=%d\n", flicker_50hz);
         std::fprintf(f, "effect_mode=%d\n", effect_mode);
         std::fprintf(f, "px_per_mm=%d\n", px_per_mm);

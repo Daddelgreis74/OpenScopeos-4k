@@ -73,10 +73,19 @@ else
 fi
 
 # 4. Kamera-Anwendung mit optimierter 4K-Konfiguration starten
+mkdir -p /mnt/mmc/DCIM
 if [ -f /mnt/mmc/custom/default.ini ]; then
 	echo "[CUSTOM] Starte cardv mit /mnt/mmc/custom/default.ini ..."
 	cardv /mnt/mmc/custom/default.ini &
 else
 	echo "[CUSTOM] Starte cardv mit Standard-default.ini ..."
 	cardv /bootconfig/bin/default.ini &
+fi
+
+# 5. Eigenes deutsches Mikroskop-OSD (yizhan_app) automatisch starten
+if [ -f /mnt/mmc/custom/yizhan_app ]; then
+	sleep 3
+	chmod +x /mnt/mmc/custom/yizhan_app
+	echo "[CUSTOM] Starte yizhan_app (Deutsches Mikroskop-OSD)..."
+	LD_LIBRARY_PATH=/lib:/customer/UI/lib:/customer/wifi/lib /mnt/mmc/custom/yizhan_app </dev/null >/mnt/mmc/custom/yizhan_app.log 2>&1 &
 fi

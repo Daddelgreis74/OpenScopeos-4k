@@ -18,14 +18,29 @@
 static volatile sig_atomic_t g_running = 1;
 static void on_signal(int) { g_running = 0; }
 
+enum class SettingId {
+    Brightness,
+    Contrast,
+    Saturation,
+    Sharpness,
+    Noise,
+    Hdr,
+    Flip,
+    Flicker,
+    Effect,
+    Grid,
+    PxPerMm,
+    StatusBar
+};
+
 struct MenuItem {
+    SettingId id;
     const char* label;
     int* value;
     int min_v;
     int max_v;
     int step;
-    const char* fifo_prefix;
-    const char* const* enum_labels; // optional
+    const char* const* enum_labels;
     int enum_count;
 };
 
@@ -33,12 +48,58 @@ static const char* kOnOff[] = {"Aus", "Ein"};
 static const char* kFlicker[] = {"60 Hz", "50 Hz"};
 static const char* kEffects[] = {"Normal", "Schwarz/Weiß", "Negativ"};
 static const char* kGridNames[] = {"Aus", "Fadenkreuz", "Mess-Skala", "Vollraster"};
+static const char* kFreezeNames[] = {"", "STANDBILD", "SPLIT LINKS", "SPLIT RECHTS"};
 
 static void apply_setting(const MenuItem& item) {
-    if (!item.fifo_prefix) return;
     char cmd[96];
-    std::snprintf(cmd, sizeof(cmd), "%s %d", item.fifo_prefix, *item.value);
-    send_fifo(cmd);
+    switch (item.id) {
+        case SettingId::Brightness:
+            std::snprintf(cmd, sizeof(cmd), "bri %d", *item.value);
+            send_fifo(cmd);
+            break;
+        case SettingId::Contrast:
+            std::snprintf(cmd, sizeof(cmd), "con %d", *item.value);
+            send_fifo(cmd);
+            break;
+        case SettingId::Saturation:
+            std::snprintf(cmd, sizeof(cmd), "sat %d", *item.value);
+            send_fifo(cmd);
+            break;
+        case SettingId::Sharpness:
+            std::snprintf(cmd, sizeof(cmd), "sha %d", *item.value);
+            send_fifo(cmd);
+            break;
+        case SettingId::Noise:
+            std::snprintf(cmd, sizeof(cmd), "Noise %d", *item.value);
+            send_fifo(cmd);
+            break;
+        case SettingId::Hdr:
+            std::snprintf(cmd, sizeof(cmd), "hdr %d", *item.value);
+            send_fifo(cmd);
+            break;
+        case SettingId::Flip:
+            std::snprintf(cmd, sizeof(cmd), "flip %d", *item.value);
+            send_fifo(cmd);
+            break;
+        case SettingId::Flicker:
+            std::snprintf(cmd, sizeof(cmd), "flicker %d", (*item.value == 1) ? 50 : 60);
+            send_fifo(cmd);
+            break;
+        case SettingId::Effect:
+            if (*item.value == 0) {
+                send_fifo("BlackWhite 0");
+                send_fifo("NegativeFile 0");
+            } else if (*item.value == 1) {
+                send_fifo("NegativeFile 0");
+                send_fifo("BlackWhite 1");
+            } else {
+                send_fifo("BlackWhite 0");
+                send_fifo("NegativeFile 1");
+            }
+            break;
+        default:
+            break;
+    }
 }
 
 static void render_ui(Framebuffer& fb, const CameraSettings& cfg, int mi_ok,
@@ -57,7 +118,6 @@ static void render_ui(Framebuffer& fb, const CameraSettings& cfg, int mi_ok,
 
         int step_px = cfg.px_per_mm > 10 ? cfg.px_per_mm : 120;
         if (cfg.grid_mode >= 2) {
-            // 1 mm Haupt-Ticks + 0.5 mm Neben-Ticks
             for (int mm = 1; mm * step_px < w / 2; ++mm) {
                 int dx = mm * step_px;
                 fb.fill_rect(cx - dx, cy - 14, 2, 28, 0xEE00FF88);
@@ -74,7 +134,6 @@ static void render_ui(Framebuffer& fb, const CameraSettings& cfg, int mi_ok,
                 fb.fill_rect(cx - 7, cy - half_dy, 14, 1, 0xAA00FF88);
                 fb.fill_rect(cx - 7, cy + half_dy, 14, 1, 0xAA00FF88);
             }
-            // Maßstabsleiste unten rechts (1 mm)
             int bar_x = w - 80 - step_px;
             int bar_y = h - 64;
             fb.fill_rect(bar_x - 16, bar_y - 36, step_px + 32, 54, 0xB0101824);
@@ -97,12 +156,12 @@ static void render_ui(Framebuffer& fb, const CameraSettings& cfg, int mi_ok,
 
         char top[200];
         std::snprintf(top, sizeof(top),
-                      "YIZHAN 4K | MI:%d/5 | %s EV:%+d | WB:%s | Zoom:%d.%dx | %s",
+                      "YIZHAN 4K | MI:%d/5 | %s EV:%+d | WB:%s | Zoom:%d.0x | %s",
                       mi_ok,
                       cfg.ae_manual ? "ME" : "AE",
                       cfg.ev,
                       cfg.wb_mode == 0 ? "Auto" : "Once",
-                      cfg.zoom_x10 / 10, cfg.zoom_x10 % 10,
+                      cfg.zoom_idx + 1,
                       kGridNames[cfg.grid_mode % 4]);
         fb.draw_text(42, 38, top, 2, 0xFFFFFFFF);
 
@@ -110,11 +169,11 @@ static void render_ui(Framebuffer& fb, const CameraSettings& cfg, int mi_ok,
             int sec = static_cast<int>(std::time(nullptr) - rec_start);
             char rbuf[48];
             std::snprintf(rbuf, sizeof(rbuf), "REC %02d:%02d", sec / 60, sec % 60);
-            fb.fill_rect(w - 240, 28, 190, 40, 0xE0C81D25);
-            fb.draw_text(w - 224, 38, rbuf, 2, 0xFFFFFFFF);
-        } else if (cfg.frozen) {
-            fb.fill_rect(w - 240, 28, 190, 40, 0xE02563EB);
-            fb.draw_text(w - 220, 38, "STANDBILD", 2, 0xFFFFFFFF);
+            fb.fill_rect(w - 250, 28, 200, 40, 0xE0C81D25);
+            fb.draw_text(w - 234, 38, rbuf, 2, 0xFFFFFFFF);
+        } else if (cfg.freeze_mode > 0 && cfg.freeze_mode < 4) {
+            fb.fill_rect(w - 270, 28, 220, 40, 0xE02563EB);
+            fb.draw_text(w - 256, 38, kFreezeNames[cfg.freeze_mode], 2, 0xFFFFFFFF);
         }
     }
 
@@ -123,7 +182,7 @@ static void render_ui(Framebuffer& fb, const CameraSettings& cfg, int mi_ok,
         int mx = 36;
         int my = 96;
         int mw = 680;
-        int row_h = 42;
+        int row_h = 40;
         int mh = 72 + static_cast<int>(items.size()) * row_h + 44;
 
         fb.fill_rect(mx, my, mw, mh, 0xE6101824);
@@ -152,7 +211,7 @@ static void render_ui(Framebuffer& fb, const CameraSettings& cfg, int mi_ok,
 
     // 4. Toast-Benachrichtigung unten mittig
     if (toast && toast[0] != '\0') {
-        int tw = 620;
+        int tw = 640;
         int tx = (w - tw) / 2;
         int ty = h - 96;
         fb.fill_rect(tx, ty, tw, 48, 0xDD0F172A);
@@ -167,7 +226,7 @@ int main(int argc, char** argv) {
     std::signal(SIGINT, on_signal);
     std::signal(SIGTERM, on_signal);
 
-    int duration_sec = 0; // 0 = endlos bis SIGINT/SIGTERM
+    int duration_sec = 0;
     bool keep_zkgui = false;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--duration") == 0 && i + 1 < argc) {
@@ -217,17 +276,18 @@ int main(int argc, char** argv) {
     }
 
     std::vector<MenuItem> menu_items = {
-        {"Helligkeit",     &cfg.brightness,     0, 100, 5,  "bri",     nullptr, 0},
-        {"Kontrast",       &cfg.contrast,       0, 100, 5,  "con",     nullptr, 0},
-        {"Sättigung",      &cfg.saturation,     0, 100, 5,  "sat",     nullptr, 0},
-        {"Schärfe",        &cfg.sharpness,      0, 10,  1,  "sha",     nullptr, 0},
-        {"Rauschminderung",&cfg.nr_level,       0, 3,   1,  "wnr",     nullptr, 0},
-        {"HDR-Modus",      &cfg.hdr,            0, 1,   1,  "hdr",     kOnOff,  2},
-        {"Netzfrequenz",   &cfg.flicker_50hz,   0, 1,   1,  "flicker", kFlicker,2},
-        {"Farbeffekt",     &cfg.effect_mode,    0, 2,   1,  "effect",  kEffects,3},
-        {"Overlay-Raster", &cfg.grid_mode,      0, 3,   1,  nullptr,   kGridNames,4},
-        {"Skala (px/mm)",  &cfg.px_per_mm,      20, 600, 10, nullptr,  nullptr, 0},
-        {"Statusleiste",   &cfg.show_statusbar, 0, 1,   1,  nullptr,   kOnOff,  2},
+        {SettingId::Brightness, "Helligkeit",      &cfg.brightness,     0, 100,  5,  nullptr,    0},
+        {SettingId::Contrast,   "Kontrast",        &cfg.contrast,       0, 100,  5,  nullptr,    0},
+        {SettingId::Saturation, "Sättigung",       &cfg.saturation,     0, 127,  5,  nullptr,    0},
+        {SettingId::Sharpness,  "Schärfe",         &cfg.sharpness,      0, 1000, 20, nullptr,    0},
+        {SettingId::Noise,      "Rauschminderung", &cfg.nr_level,       0, 3,    1,  nullptr,    0},
+        {SettingId::Hdr,        "HDR-Modus",       &cfg.hdr,            0, 1,    1,  kOnOff,     2},
+        {SettingId::Flip,       "Bild drehen",     &cfg.flip,           0, 1,    1,  kOnOff,     2},
+        {SettingId::Flicker,    "Netzfrequenz",    &cfg.flicker_50hz,   0, 1,    1,  kFlicker,   2},
+        {SettingId::Effect,     "Farbeffekt",      &cfg.effect_mode,    0, 2,    1,  kEffects,   3},
+        {SettingId::Grid,       "Overlay-Raster",  &cfg.grid_mode,      0, 3,    1,  kGridNames, 4},
+        {SettingId::PxPerMm,    "Skala (px/mm)",   &cfg.px_per_mm,      20, 600, 10, nullptr,    0},
+        {SettingId::StatusBar,  "Statusleiste",    &cfg.show_statusbar, 0, 1,    1,  kOnOff,     2},
     };
 
     bool menu_open = false;
@@ -289,7 +349,11 @@ int main(int argc, char** argv) {
                             *it.value = nv;
                             apply_setting(it);
                             cfg.save();
-                            std::snprintf(toast, sizeof(toast), "%s: %d", it.label, nv);
+                            if (it.enum_labels && nv >= 0 && nv < it.enum_count) {
+                                std::snprintf(toast, sizeof(toast), "%s: %s", it.label, it.enum_labels[nv]);
+                            } else {
+                                std::snprintf(toast, sizeof(toast), "%s: %d", it.label, nv);
+                            }
                         } else if (act == Action::PowerBack) {
                             menu_open = false;
                             cfg.save();
@@ -312,11 +376,15 @@ int main(int argc, char** argv) {
                                 send_fifo(cfg.recording ? "rec 1" : "rec 0");
                                 std::snprintf(toast, sizeof(toast), cfg.recording ? "Aufnahme gestartet" : "Aufnahme gestoppt");
                                 break;
-                            case Action::FreezeToggle:
-                                cfg.frozen = !cfg.frozen;
-                                send_fifo(cfg.frozen ? "freeze 1" : "freeze 0");
-                                std::snprintf(toast, sizeof(toast), cfg.frozen ? "Standbild aktiv" : "Livebild aktiv");
+                            case Action::FreezeToggle: {
+                                cfg.freeze_mode = (cfg.freeze_mode + 1) % 4;
+                                char fcmd[32];
+                                std::snprintf(fcmd, sizeof(fcmd), "testfreeze %d", cfg.freeze_mode);
+                                send_fifo(fcmd);
+                                std::snprintf(toast, sizeof(toast), "Standbild: %s",
+                                              cfg.freeze_mode == 0 ? "Aus" : kFreezeNames[cfg.freeze_mode]);
                                 break;
+                            }
                             case Action::WbAuto:
                                 cfg.wb_mode = 0;
                                 send_fifo("wb 0");
@@ -324,7 +392,7 @@ int main(int argc, char** argv) {
                                 break;
                             case Action::WbOnce:
                                 cfg.wb_mode = 1;
-                                send_fifo("wb 1");
+                                send_fifo("onepushawb");
                                 std::snprintf(toast, sizeof(toast), "Weißabgleich: Einzel-Abgleich");
                                 break;
                             case Action::ExposureAuto:
@@ -337,14 +405,35 @@ int main(int argc, char** argv) {
                                 send_fifo("3a 0");
                                 std::snprintf(toast, sizeof(toast), "Belichtung: Manuell (ME)");
                                 break;
-                            case Action::UpZoomIn:
-                                if (cfg.zoom_x10 < 40) cfg.zoom_x10 += 5;
-                                std::snprintf(toast, sizeof(toast), "Zoom: %d.%dx", cfg.zoom_x10 / 10, cfg.zoom_x10 % 10);
+                            case Action::UpZoomIn: {
+                                if (cfg.zoom_idx < 3) cfg.zoom_idx++;
+                                char zcmd[32];
+                                std::snprintf(zcmd, sizeof(zcmd), "zoom %d", cfg.zoom_idx);
+                                send_fifo(zcmd);
+                                std::snprintf(toast, sizeof(toast), "Zoom: %d.0x", cfg.zoom_idx + 1);
                                 break;
-                            case Action::DownZoomOut:
-                                if (cfg.zoom_x10 > 10) cfg.zoom_x10 -= 5;
-                                std::snprintf(toast, sizeof(toast), "Zoom: %d.%dx", cfg.zoom_x10 / 10, cfg.zoom_x10 % 10);
+                            }
+                            case Action::DownZoomOut: {
+                                if (cfg.zoom_idx > 0) cfg.zoom_idx--;
+                                char zcmd[32];
+                                std::snprintf(zcmd, sizeof(zcmd), "zoom %d", cfg.zoom_idx);
+                                send_fifo(zcmd);
+                                std::snprintf(toast, sizeof(toast), "Zoom: %d.0x", cfg.zoom_idx + 1);
                                 break;
+                            }
+                            case Action::LeftMinus:
+                            case Action::RightPlusOk: {
+                                int nev = cfg.ev + ((act == Action::RightPlusOk) ? 1 : -1);
+                                if (nev < -6) nev = -6;
+                                if (nev > 6) nev = 6;
+                                cfg.ev = nev;
+                                char ecmd[32];
+                                std::snprintf(ecmd, sizeof(ecmd), "ev %d", cfg.ev);
+                                send_fifo(ecmd);
+                                cfg.save();
+                                std::snprintf(toast, sizeof(toast), "Belichtung (EV): %+d", cfg.ev);
+                                break;
+                            }
                             default:
                                 std::snprintf(toast, sizeof(toast), "%s", action_name(act));
                                 break;
