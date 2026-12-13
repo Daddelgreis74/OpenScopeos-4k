@@ -39,14 +39,23 @@ jobs:
           chmod +x dist/custom/boot.sh dist/custom/sysupgrade dist/custom/www/cgi-bin/api.sh 2>/dev/null || true
           (cd dist && zip -r ../yizhan-4k-sdcard.zip custom)
 
+      - name: Pack firmware update (yizhan-update.tar.gz)
+        run: |
+          python3 scripts/pack_firmware.py firmware/base_rootfs.cpio.gz dist/custom yizhan-update.tar.gz
+          ls -lh yizhan-update.tar.gz
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: yizhan-4k-sdcard
-          path: yizhan-4k-sdcard.zip
+          name: yizhan-4k-firmware
+          path: |
+            yizhan-4k-sdcard.zip
+            yizhan-update.tar.gz
 
       - name: Publish GitHub Release on tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: yizhan-4k-sdcard.zip
+          files: |
+            yizhan-4k-sdcard.zip
+            yizhan-update.tar.gz
