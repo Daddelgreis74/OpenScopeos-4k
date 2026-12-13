@@ -1,6 +1,5 @@
 #!/bin/sh
-echo "Content-Type: application/json"
-echo ""
+printf 'HTTP/1.0 200 OK\r\nContent-Type: application/json\r\n\r\n'
 
 urldecode() {
 	printf '%b' "$(echo "$1" | sed 's/+/ /g; s/%\([0-9A-Fa-f][0-9A-Fa-f]\)/\\x\1/g')"
