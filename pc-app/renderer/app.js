@@ -652,6 +652,53 @@
     document.getElementById('sidebar').classList.toggle('hidden');
   };
 
+  // Version & Auto-Updater UI
+  const appVersionEl = document.getElementById('appVersion');
+  const sidebarVersionEl = document.getElementById('sidebarVersion');
+  const updateStatusEl = document.getElementById('updateStatus');
+  const updateProgressWrap = document.getElementById('updateProgressWrap');
+  const updateProgressBar = document.getElementById('updateProgressBar');
+  const btnCheckUpdate = document.getElementById('btnCheckUpdate');
+  const btnDownloadUpdate = document.getElementById('btnDownloadUpdate');
+  const btnInstallUpdate = document.getElementById('btnInstallUpdate');
+  const btnOpenReleases = document.getElementById('btnOpenReleases');
+  const btnUpdateTop = document.getElementById('btnUpdate');
+
+  if (window.yizhanStudio) {
+    window.yizhanStudio.getVersion().then(ver => {
+      const txt = `v${ver}`;
+      if (appVersionEl) appVersionEl.textContent = txt;
+      if (sidebarVersionEl) sidebarVersionEl.textContent = txt;
+    });
+
+    const triggerCheck = () => window.yizhanStudio.checkUpdates();
+    if (btnCheckUpdate) btnCheckUpdate.onclick = triggerCheck;
+    if (btnUpdateTop) btnUpdateTop.onclick = triggerCheck;
+    if (btnDownloadUpdate) btnDownloadUpdate.onclick = () => window.yizhanStudio.downloadUpdate();
+    if (btnInstallUpdate) btnInstallUpdate.onclick = () => window.yizhanStudio.installUpdate();
+    if (btnOpenReleases) btnOpenReleases.onclick = () => window.yizhanStudio.openReleases();
+
+    window.yizhanStudio.onUpdateStatus(payload => {
+      if (!payload) return;
+      if (updateStatusEl) updateStatusEl.textContent = payload.message || '';
+      if (btnDownloadUpdate) btnDownloadUpdate.classList.toggle('hidden', payload.state !== 'available');
+      if (btnInstallUpdate) btnInstallUpdate.classList.toggle('hidden', payload.state !== 'downloaded');
+      if (updateProgressWrap && updateProgressBar) {
+        if (payload.state === 'downloading') {
+          updateProgressWrap.classList.remove('hidden');
+          updateProgressBar.style.width = `${payload.percent || 0}%`;
+        } else {
+          updateProgressWrap.classList.add('hidden');
+        }
+      }
+      if (btnUpdateTop) {
+        btnUpdateTop.classList.toggle('active', payload.state === 'available' || payload.state === 'downloaded');
+        btnUpdateTop.textContent = payload.state === 'available' ? `⬇ v${payload.version}`
+                                 : payload.state === 'downloaded' ? '↻ Installieren' : '↻ Update';
+      }
+    });
+  }
+
   camSelect.onchange = startCamera;
   resSelect.onchange = startCamera;
   document.getElementById('btnReconnect').onclick = startCamera;

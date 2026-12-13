@@ -29,18 +29,26 @@ jobs:
         working-directory: pc-app
         run: npm install
 
-      - name: Build Windows Portable EXE
+      - name: Build Windows Installer & Portable EXE
         working-directory: pc-app
         run: npm run dist
 
-      - name: Upload Windows Portable artifact
+      - name: Upload Windows Installer & Portable artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: yizhan-4k-studio-win-portable
-          path: pc-app/dist/YIZHAN-4K-Studio-Portable.exe
+          name: yizhan-4k-studio-win
+          path: |
+            pc-app/dist/YIZHAN-4K-Studio-Setup-*.exe
+            pc-app/dist/YIZHAN-4K-Studio-Setup-*.exe.blockmap
+            pc-app/dist/latest.yml
+            pc-app/dist/YIZHAN-4K-Studio-Portable.exe
 
       - name: Attach to GitHub Release on tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: pc-app/dist/YIZHAN-4K-Studio-Portable.exe
+          files: |
+            pc-app/dist/YIZHAN-4K-Studio-Setup-*.exe
+            pc-app/dist/YIZHAN-4K-Studio-Setup-*.exe.blockmap
+            pc-app/dist/latest.yml
+            pc-app/dist/YIZHAN-4K-Studio-Portable.exe

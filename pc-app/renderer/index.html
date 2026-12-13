@@ -7,7 +7,7 @@
 </head>
 <body>
   <header class="toolbar">
-    <div class="brand">YIZHAN 4K <span>Studio</span></div>
+    <div class="brand">YIZHAN 4K <span>Studio</span> <span id="appVersion" class="ver-badge">v...</span></div>
 
     <div class="group">
       <select id="camSelect" title="USB-Kamera wählen"></select>
@@ -46,6 +46,7 @@
     </div>
 
     <div class="group right">
+      <button id="btnUpdate" title="Nach App-Updates suchen">↻ Update</button>
       <button id="btnFullscreen" title="Vollbild">⛶</button>
       <button id="btnSidebar" title="Seitenleiste ein/aus">☰</button>
     </div>
@@ -159,6 +160,24 @@
           <input id="refFile" type="file" accept="image/*" class="hidden">
         </div>
         <div class="slider-row"><label>Teilung</label><input id="slSplit" type="range" min="5" max="95" value="50"><span id="valSplit">50%</span></div>
+      </div>
+
+      <div class="panel">
+        <h3>App &amp; Updates</h3>
+        <div class="sub-head">
+          <span>Installierte Version</span>
+          <strong id="sidebarVersion" style="color:var(--ok)">v...</strong>
+        </div>
+        <div id="updateStatus" class="update-status">Bereit</div>
+        <div id="updateProgressWrap" class="progress-wrap hidden">
+          <div id="updateProgressBar" class="progress-bar"></div>
+        </div>
+        <div class="toggle-row" style="margin-top:8px">
+          <button id="btnCheckUpdate">Nach Updates suchen</button>
+          <button id="btnOpenReleases" class="mini">GitHub Releases</button>
+        </div>
+        <button id="btnDownloadUpdate" class="full-btn primary hidden">Update laden</button>
+        <button id="btnInstallUpdate" class="full-btn rec hidden">Neu starten &amp; installieren</button>
       </div>
     </aside>
   </main>

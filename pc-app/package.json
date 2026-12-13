@@ -1,11 +1,14 @@
 {
   "name": "yizhan-4k-studio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "YIZHAN 4K Ultra HD USB-Mikroskop Studio App",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win portable"
+    "dist": "electron-builder --win nsis portable --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
   },
   "devDependencies": {
     "electron": "^35.0.0",
@@ -20,12 +23,33 @@
     "files": [
       "main.js",
       "preload.js",
-      "renderer/**/*"
+      "renderer/**/*",
+      "assets/**/*"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Daddelgreis74",
+        "repo": "yizhan-4k-firmware"
+      }
     ],
     "win": {
+      "icon": "assets/icon.ico",
       "target": [
+        "nsis",
         "portable"
       ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "YIZHAN 4K Studio",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "artifactName": "YIZHAN-4K-Studio-Setup-${version}.exe"
     },
     "portable": {
       "artifactName": "YIZHAN-4K-Studio-Portable.exe"
