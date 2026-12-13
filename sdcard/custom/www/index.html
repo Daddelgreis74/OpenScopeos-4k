@@ -39,17 +39,6 @@
     <button onclick="refreshStatus()">Aktualisieren</button>
   </header>
 
-  <div class="card" style="margin-bottom:14px">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <h2 style="margin:0">Live-Kameravorschau</h2>
-      <div class="btns">
-        <button class="primary" id="liveBtn" onclick="toggleLive()">Live-Stream: Aus</button>
-        <button onclick="snapOnce()">Einzelbild</button>
-      </div>
-    </div>
-    <img id="live" src="/cgi-bin/snap.sh" alt="Live-Vorschau" style="width:100%;max-width:640px;border-radius:8px;border:1px solid var(--bd);display:block;background:#000">
-  </div>
-
   <div class="grid">
     <div class="card">
       <h2>Aufnahme &amp; Standbild</h2>
@@ -123,16 +112,6 @@ async function refreshStatus(){
     document.getElementById('sysinfo').textContent='Verbindungsfehler zur Kamera';
   }
 }
-let liveOn=false;
-const liveImg=document.getElementById('live');
-function snapOnce(){liveImg.src='/cgi-bin/snap.sh?t='+Date.now();}
-function toggleLive(){
-  liveOn=!liveOn;
-  document.getElementById('liveBtn').textContent=liveOn?'Live-Stream: Ein':'Live-Stream: Aus';
-  if(liveOn) snapOnce();
-}
-liveImg.onload=()=>{if(liveOn) setTimeout(snapOnce,150);};
-liveImg.onerror=()=>{if(liveOn) setTimeout(snapOnce,500);};
 refreshStatus();
 </script>
 </body>
