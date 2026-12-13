@@ -214,11 +214,14 @@ int main(int argc, char** argv) {
 
     std::printf("=== YIZHAN 4K Firmware Probe (Meilenstein 1.5) ===\n");
 
-    // 1. Load SigmaStar MI base libraries with RTLD_GLOBAL so g_mi_fd_table is exported
+    // 1. Preload SigmaStar OS/FS wrappers & MI base libraries with RTLD_GLOBAL
     std::vector<void*> handles;
-    void* h_common = dlopen("libmi_common.so", RTLD_NOW | RTLD_GLOBAL);
-    std::printf("  dlopen(libmi_common.so): %s\n", h_common ? "OK" : dlerror());
-    if (h_common) handles.push_back(h_common);
+    const char* preloads[] = {"libcam_os_wrapper.so", "libcam_fs_wrapper.so", "libmi_common.so"};
+    for (const char* lib : preloads) {
+        void* h = dlopen(lib, RTLD_NOW | RTLD_GLOBAL);
+        std::printf("  dlopen(%s): %s\n", lib, h ? "OK" : dlerror());
+        if (h) handles.push_back(h);
+    }
 
     void* h_sys = dlopen("libmi_sys.so", RTLD_NOW | RTLD_GLOBAL);
     std::printf("  dlopen(libmi_sys.so): %s\n", h_sys ? "OK" : dlerror());
