@@ -24,14 +24,14 @@ jobs:
               cmake make g++-arm-linux-gnueabihf file ca-certificates
             mkdir -p build
             (cd build && cmake .. -DCMAKE_TOOLCHAIN_FILE=../cmake/arm-linux-gnueabihf.cmake -DCMAKE_BUILD_TYPE=Release && make -j"$(nproc)")
-            arm-linux-gnueabihf-strip build/yizhan_probe
-            file build/yizhan_probe
+            arm-linux-gnueabihf-strip build/yizhan_probe build/yizhan_app
+            file build/yizhan_probe build/yizhan_app
           '
 
       - name: Package SD card bundle
         run: |
           mkdir -p dist/custom
-          cp build/yizhan_probe dist/custom/
+          cp build/yizhan_probe build/yizhan_app dist/custom/
           cp sdcard/custom/* dist/custom/ 2>/dev/null || true
           (cd dist && zip -r ../yizhan-4k-sdcard.zip custom)
 

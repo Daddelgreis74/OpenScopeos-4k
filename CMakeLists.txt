@@ -7,7 +7,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_executable(yizhan_probe
     src/main.cpp
 )
-
 target_include_directories(yizhan_probe PRIVATE include)
 target_compile_options(yizhan_probe PRIVATE -Wall -Wextra -O2)
 target_link_libraries(yizhan_probe PRIVATE dl pthread)
+
+add_executable(yizhan_app
+    src/app.cpp
+)
+target_include_directories(yizhan_app PRIVATE include)
+target_compile_options(yizhan_app PRIVATE -Wall -Wextra -O2)
+target_link_libraries(yizhan_app PRIVATE dl pthread)
