@@ -29,6 +29,7 @@ enum class SettingId {
     Flicker,
     Effect,
     Grid,
+    CalibProfile,
     PxPerMm,
     StatusBar
 };
@@ -48,6 +49,7 @@ static const char* kOnOff[] = {"Aus", "Ein"};
 static const char* kFlicker[] = {"60 Hz", "50 Hz"};
 static const char* kEffects[] = {"Normal", "Schwarz/Weiß", "Negativ"};
 static const char* kGridNames[] = {"Aus", "Fadenkreuz", "Mess-Skala", "Vollraster"};
+static const char* kProfileNames[] = {"Profil 1", "Profil 2", "Profil 3", "Profil 4"};
 static const char* kFreezeNames[] = {"", "STANDBILD", "SPLIT LINKS", "SPLIT RECHTS"};
 
 static void apply_setting(const MenuItem& item) {
@@ -112,11 +114,11 @@ static void render_ui(Framebuffer& fb, const CameraSettings& cfg, int mi_ok,
     int cy = h / 2;
 
     // 1. Fadenkreuz / Mess-Skala / Vollraster
+    int step_px = cfg.active_px_per_mm();
     if (cfg.grid_mode >= 1) {
         fb.fill_rect(0, cy, w, 2, 0xCC00FF88);
         fb.fill_rect(cx, 0, 2, h, 0xCC00FF88);
 
-        int step_px = cfg.px_per_mm > 10 ? cfg.px_per_mm : 120;
         if (cfg.grid_mode >= 2) {
             for (int mm = 1; mm * step_px < w / 2; ++mm) {
                 int dx = mm * step_px;
@@ -134,19 +136,22 @@ static void render_ui(Framebuffer& fb, const CameraSettings& cfg, int mi_ok,
                 fb.fill_rect(cx - 7, cy - half_dy, 14, 1, 0xAA00FF88);
                 fb.fill_rect(cx - 7, cy + half_dy, 14, 1, 0xAA00FF88);
             }
-            int bar_x = w - 80 - step_px;
+            int bar_w = (step_px > 400) ? (step_px / 2) : step_px;
+            const char* bar_lbl = (step_px > 400) ? "500 µm" : "1.0 mm";
+            int bar_x = w - 80 - bar_w;
             int bar_y = h - 64;
-            fb.fill_rect(bar_x - 16, bar_y - 36, step_px + 32, 54, 0xB0101824);
-            fb.fill_rect(bar_x, bar_y, step_px, 4, 0xFF00FF88);
+            fb.fill_rect(bar_x - 16, bar_y - 36, bar_w + 36, 54, 0xB0101824);
+            fb.fill_rect(bar_x, bar_y, bar_w, 4, 0xFF00FF88);
             fb.fill_rect(bar_x, bar_y - 8, 3, 20, 0xFF00FF88);
-            fb.fill_rect(bar_x + step_px - 3, bar_y - 8, 3, 20, 0xFF00FF88);
-            fb.draw_text(bar_x + 4, bar_y - 28, "1.0 mm", 2, 0xFF00FF88);
+            fb.fill_rect(bar_x + bar_w - 3, bar_y - 8, 3, 20, 0xFF00FF88);
+            char lbl[32];
+            std::snprintf(lbl, sizeof(lbl), "P%d: %s", cfg.calib_profile + 1, bar_lbl);
+            fb.draw_text(bar_x + 4, bar_y - 28, lbl, 2, 0xFF00FF88);
         }
     }
     if (cfg.grid_mode == 3) {
-        int gstep = cfg.px_per_mm > 10 ? cfg.px_per_mm : 120;
-        for (int gx = cx % gstep; gx < w; gx += gstep) fb.draw_vline(gx, 0, h, 0x4400D4FF);
-        for (int gy = cy % gstep; gy < h; gy += gstep) fb.draw_hline(0, gy, w, 0x4400D4FF);
+        for (int gx = cx % step_px; gx < w; gx += step_px) fb.draw_vline(gx, 0, h, 0x4400D4FF);
+        for (int gy = cy % step_px; gy < h; gy += step_px) fb.draw_hline(0, gy, w, 0x4400D4FF);
     }
 
     // 2. Statusleiste oben
@@ -156,12 +161,13 @@ static void render_ui(Framebuffer& fb, const CameraSettings& cfg, int mi_ok,
 
         char top[200];
         std::snprintf(top, sizeof(top),
-                      "YIZHAN 4K | MI:%d/5 | %s EV:%+d | WB:%s | Zoom:%d.0x | %s",
+                      "YIZHAN 4K | MI:%d/5 | %s EV:%+d | WB:%s | Zoom:%d.0x | P%d:%s",
                       mi_ok,
                       cfg.ae_manual ? "ME" : "AE",
                       cfg.ev,
                       cfg.wb_mode == 0 ? "Auto" : "Once",
                       cfg.zoom_idx + 1,
+                      cfg.calib_profile + 1,
                       kGridNames[cfg.grid_mode % 4]);
         fb.draw_text(42, 38, top, 2, 0xFFFFFFFF);
 
@@ -285,9 +291,10 @@ int main(int argc, char** argv) {
         {SettingId::Flip,       "Bild drehen",     &cfg.flip,           0, 1,    1,  kOnOff,     2},
         {SettingId::Flicker,    "Netzfrequenz",    &cfg.flicker_50hz,   0, 1,    1,  kFlicker,   2},
         {SettingId::Effect,     "Farbeffekt",      &cfg.effect_mode,    0, 2,    1,  kEffects,   3},
-        {SettingId::Grid,       "Overlay-Raster",  &cfg.grid_mode,      0, 3,    1,  kGridNames, 4},
-        {SettingId::PxPerMm,    "Skala (px/mm)",   &cfg.px_per_mm,      20, 600, 10, nullptr,    0},
-        {SettingId::StatusBar,  "Statusleiste",    &cfg.show_statusbar, 0, 1,    1,  kOnOff,     2},
+        {SettingId::Grid,         "Overlay-Raster",  &cfg.grid_mode,      0, 3,    1,  kGridNames,    4},
+        {SettingId::CalibProfile, "Kalibr.-Profil",  &cfg.calib_profile,  0, 3,    1,  kProfileNames, 4},
+        {SettingId::PxPerMm,      "Profil px/mm",    &cfg.calib_px_mm[cfg.calib_profile], 20, 1200, 10, nullptr, 0},
+        {SettingId::StatusBar,    "Statusleiste",    &cfg.show_statusbar, 0, 1,    1,  kOnOff,        2},
     };
 
     bool menu_open = false;
@@ -347,6 +354,13 @@ int main(int argc, char** argv) {
                             if (nv < it.min_v) nv = it.min_v;
                             if (nv > it.max_v) nv = it.max_v;
                             *it.value = nv;
+                            if (it.id == SettingId::CalibProfile) {
+                                for (auto& m : menu_items) {
+                                    if (m.id == SettingId::PxPerMm) {
+                                        m.value = &cfg.calib_px_mm[cfg.calib_profile];
+                                    }
+                                }
+                            }
                             apply_setting(it);
                             cfg.save();
                             if (it.enum_labels && nv >= 0 && nv < it.enum_count) {

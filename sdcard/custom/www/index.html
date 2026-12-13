@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YIZHAN 4K Mikroskop</title>
+<style>
+  :root{--bg:#0b1120;--card:#131c31;--bd:#23314d;--tx:#e2e8f0;--mut:#94a3b8;--acc:#00d4ff;--ok:#00ff88;--warn:#ffd166;--err:#ef4444}
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--tx);padding:16px}
+  .wrap{max-width:980px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--card);border:1px solid var(--bd);border-radius:12px;margin-bottom:16px}
+  h1{margin:0;font-size:1.25rem;color:var(--acc)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+  .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
+  .card h2{margin:0 0 10px;font-size:1rem;color:var(--warn)}
+  .btns{display:flex;flex-wrap:wrap;gap:8px}
+  button{background:#1e293b;color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 12px;cursor:pointer;font-size:.9rem}
+  button:hover{border-color:var(--acc);color:#fff}
+  button.primary{background:#0284c7;border-color:#0284c7;color:#fff}
+  button.rec{background:var(--err);border-color:var(--err);color:#fff}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0}
+  .row label{font-size:.88rem;color:var(--mut);min-width:110px}
+  input[type=range]{flex:1;accent-color:var(--acc)}
+  .val{min-width:38px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ok)}
+  #log{font-family:monospace;font-size:.82rem;color:var(--ok);margin-top:8px;min-height:18px}
+  ul{list-style:none;padding:0;margin:8px 0 0;max-height:220px;overflow:auto}
+  li{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--bd);font-size:.85rem}
+  a{color:var(--acc);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>YIZHAN 4K Ultra HD Mikroskop</h1>
+      <div id="sysinfo" style="font-size:.82rem;color:var(--mut);margin-top:4px">Lade Systemstatus...</div>
+    </div>
+    <button onclick="refreshStatus()">Aktualisieren</button>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Aufnahme &amp; Standbild</h2>
+      <div class="btns">
+        <button class="primary" onclick="fifo('capture')">Foto aufnehmen</button>
+        <button class="rec" onclick="fifo('rec 1')">Aufnahme Start</button>
+        <button onclick="fifo('rec 0')">Aufnahme Stopp</button>
+        <button onclick="fifo('testfreeze 0')">Livebild</button>
+        <button onclick="fifo('testfreeze 1')">Standbild</button>
+        <button onclick="fifo('testfreeze 2')">Split Links</button>
+        <button onclick="fifo('testfreeze 3')">Split Rechts</button>
+      </div>
+      <h2 style="margin-top:14px">Zoom, Belichtung &amp; Weißabgleich</h2>
+      <div class="btns">
+        <button onclick="fifo('zoom 0')">1.0x</button>
+        <button onclick="fifo('zoom 1')">2.0x</button>
+        <button onclick="fifo('zoom 2')">3.0x</button>
+        <button onclick="fifo('zoom 3')">4.0x</button>
+        <button onclick="fifo('3a 1')">AE Auto</button>
+        <button onclick="fifo('3a 0')">ME Manuell</button>
+        <button onclick="fifo('wb 0')">WB Auto</button>
+        <button onclick="fifo('onepushawb')">WB Einzel</button>
+      </div>
+      <div id="log">Bereit.</div>
+    </div>
+
+    <div class="card">
+      <h2>Bild-Tuning (Live)</h2>
+      <div class="row"><label>Helligkeit</label><input type="range" min="0" max="100" value="50" oninput="sl('bri',this)"><span class="val">50</span></div>
+      <div class="row"><label>Kontrast</label><input type="range" min="0" max="100" value="50" oninput="sl('con',this)"><span class="val">50</span></div>
+      <div class="row"><label>Sättigung</label><input type="range" min="0" max="127" value="50" oninput="sl('sat',this)"><span class="val">50</span></div>
+      <div class="row"><label>Schärfe</label><input type="range" min="0" max="1000" step="20" value="60" oninput="sl('sha',this)"><span class="val">60</span></div>
+      <div class="row"><label>EV-Korrektur</label><input type="range" min="-6" max="6" value="0" oninput="sl('ev',this)"><span class="val">0</span></div>
+      <div class="btns" style="margin-top:10px">
+        <button onclick="fifo('BlackWhite 0');fifo('NegativeFile 0')">Normal</button>
+        <button onclick="fifo('NegativeFile 0');fifo('BlackWhite 1')">Schwarz/Weiß</button>
+        <button onclick="fifo('BlackWhite 0');fifo('NegativeFile 1')">Negativ</button>
+        <button onclick="fifo('flicker 50')">50 Hz</button>
+        <button onclick="fifo('flicker 60')">60 Hz</button>
+        <button onclick="fifo('flip 1')">Drehen 180°</button>
+        <button onclick="fifo('flip 0')">Normal 0°</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Dateien auf MicroSD (/dcim)</h2>
+      <ul id="files"><li>Lade Dateien...</li></ul>
+    </div>
+  </div>
+</div>
+<script>
+async function fifo(arg){
+  const r=await fetch('/cgi-bin/api.sh?cmd=fifo&arg='+encodeURIComponent(arg));
+  const d=await r.json();
+  document.getElementById('log').textContent=(d.ok?'OK: ':'Fehler: ')+arg;
+}
+let tmr;
+function sl(k,el){
+  el.nextElementSibling.textContent=el.value;
+  clearTimeout(tmr);
+  tmr=setTimeout(()=>fifo(k+' '+el.value),120);
+}
+async function refreshStatus(){
+  try{
+    const r=await fetch('/cgi-bin/api.sh?cmd=status');
+    const d=await r.json();
+    document.getElementById('sysinfo').textContent=`RAM frei: ${d.mem_free_kb} KB | SD frei: ${d.sd_free} | Prozesse: ${d.procs}`;
+    const ul=document.getElementById('files');
+    ul.innerHTML=d.files.length?d.files.map(f=>`<li><span>${f}</span><a href="/dcim/${f}" download>Download</a></li>`).join(''):'<li>Noch keine Aufnahmen in /mnt/mmc/DCIM</li>';
+  }catch(e){
+    document.getElementById('sysinfo').textContent='Verbindungsfehler zur Kamera';
+  }
+}
+refreshStatus();
+</script>
+</body>
+</html>

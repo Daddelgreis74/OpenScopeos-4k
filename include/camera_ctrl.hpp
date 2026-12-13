@@ -67,8 +67,14 @@ struct CameraSettings {
     int ae_manual = 0;       // 0=Auto (AE), 1=Manuell (ME)
     int zoom_idx = 0;        // 0=1.0x, 1=2.0x, 2=3.0x, 3=4.0x
     int grid_mode = 1;       // 0=Aus, 1=Fadenkreuz, 2=Mess-Skala, 3=Vollraster
-    int px_per_mm = 120;     // Kalibrierung fuer Mess-Skala (px pro mm)
+    int calib_profile = 1;   // 0..3 -> Profil 1..4
+    int calib_px_mm[4] = {80, 120, 240, 480}; // px pro mm je Profil
     int show_statusbar = 1;  // 0=Aus, 1=Ein
+
+    int active_px_per_mm() const {
+        int idx = (calib_profile >= 0 && calib_profile < 4) ? calib_profile : 0;
+        return calib_px_mm[idx] > 10 ? calib_px_mm[idx] : 120;
+    }
 
     // Laufzeit-Status (nicht gespeichert)
     bool recording = false;
@@ -92,7 +98,12 @@ struct CameraSettings {
                 else if (std::strcmp(k, "flip") == 0) flip = v;
                 else if (std::strcmp(k, "flicker_50hz") == 0) flicker_50hz = v;
                 else if (std::strcmp(k, "effect_mode") == 0) effect_mode = v;
-                else if (std::strcmp(k, "px_per_mm") == 0) px_per_mm = v;
+                else if (std::strcmp(k, "calib_profile") == 0 && v >= 0 && v < 4) calib_profile = v;
+                else if (std::strcmp(k, "calib_px_mm0") == 0) calib_px_mm[0] = v;
+                else if (std::strcmp(k, "calib_px_mm1") == 0) calib_px_mm[1] = v;
+                else if (std::strcmp(k, "calib_px_mm2") == 0) calib_px_mm[2] = v;
+                else if (std::strcmp(k, "calib_px_mm3") == 0) calib_px_mm[3] = v;
+                else if (std::strcmp(k, "px_per_mm") == 0) calib_px_mm[1] = v;
                 else if (std::strcmp(k, "grid_mode") == 0) grid_mode = v;
                 else if (std::strcmp(k, "show_statusbar") == 0) show_statusbar = v;
             }
@@ -113,7 +124,11 @@ struct CameraSettings {
         std::fprintf(f, "flip=%d\n", flip);
         std::fprintf(f, "flicker_50hz=%d\n", flicker_50hz);
         std::fprintf(f, "effect_mode=%d\n", effect_mode);
-        std::fprintf(f, "px_per_mm=%d\n", px_per_mm);
+        std::fprintf(f, "calib_profile=%d\n", calib_profile);
+        std::fprintf(f, "calib_px_mm0=%d\n", calib_px_mm[0]);
+        std::fprintf(f, "calib_px_mm1=%d\n", calib_px_mm[1]);
+        std::fprintf(f, "calib_px_mm2=%d\n", calib_px_mm[2]);
+        std::fprintf(f, "calib_px_mm3=%d\n", calib_px_mm[3]);
         std::fprintf(f, "grid_mode=%d\n", grid_mode);
         std::fprintf(f, "show_statusbar=%d\n", show_statusbar);
         std::fclose(f);

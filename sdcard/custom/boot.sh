@@ -57,7 +57,14 @@ if [ -f /mnt/mmc/custom/devmode ]; then
 		dmesg | tail -n 15
 	fi
 	busybox tcpsvd -vE 0.0.0.0 21 busybox ftpd -w / &
-	busybox httpd -p 80 -h /customer/wifi/webserver/www &
+	if [ -d /mnt/mmc/custom/www ]; then
+		chmod +x /mnt/mmc/custom/www/cgi-bin/api.sh 2>/dev/null
+		mkdir -p /mnt/mmc/DCIM
+		ln -sfn /mnt/mmc/DCIM /mnt/mmc/custom/www/dcim
+		busybox httpd -p 80 -h /mnt/mmc/custom/www &
+	else
+		busybox httpd -p 80 -h /customer/wifi/webserver/www &
+	fi
 else
 	echo "[CUSTOM] Standard-Modus: Lade USB-UVC-Webcam..."
 	insmod /customer/modules/4.9.227/cfg80211.ko
