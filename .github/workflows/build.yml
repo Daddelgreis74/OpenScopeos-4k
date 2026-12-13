@@ -22,8 +22,8 @@ jobs:
             apt-get update
             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
               cmake make g++-arm-linux-gnueabihf file ca-certificates
-            cmake -B build -DCMAKE_TOOLCHAIN_FILE=cmake/arm-linux-gnueabihf.cmake -DCMAKE_BUILD_TYPE=Release
-            cmake --build build -j"$(nproc)"
+            mkdir -p build
+            (cd build && cmake .. -DCMAKE_TOOLCHAIN_FILE=../cmake/arm-linux-gnueabihf.cmake -DCMAKE_BUILD_TYPE=Release && make -j"$(nproc)")
             arm-linux-gnueabihf-strip build/yizhan_probe
             file build/yizhan_probe
           '
