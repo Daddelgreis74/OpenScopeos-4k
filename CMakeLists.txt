@@ -8,5 +8,6 @@ add_executable(yizhan_probe
     src/main.cpp
 )
 
+target_include_directories(yizhan_probe PRIVATE include)
 target_compile_options(yizhan_probe PRIVATE -Wall -Wextra -O2)
 target_link_libraries(yizhan_probe PRIVATE dl pthread)
