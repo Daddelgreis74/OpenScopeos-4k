@@ -17,3 +17,8 @@ add_executable(yizhan_app
 target_include_directories(yizhan_app PRIVATE include)
 target_compile_options(yizhan_app PRIVATE -Wall -Wextra -O2)
 target_link_libraries(yizhan_app PRIVATE dl pthread)
+
+add_executable(yizhan_flash
+    src/flash.cpp
+)
+target_compile_options(yizhan_flash PRIVATE -Wall -Wextra -O2)

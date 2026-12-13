@@ -1,0 +1,58 @@
+#!/bin/sh
+set -e
+
+PKG="$1"
+NO_REBOOT="$2"
+
+if [ -z "$PKG" ] || [ ! -f "$PKG" ]; then
+	echo "Usage: $0 <yizhan-update.tar.gz> [--no-reboot]"
+	exit 1
+fi
+
+FLASHER=""
+if [ -x /bootconfig/bin/yizhan_flash ]; then
+	FLASHER=/bootconfig/bin/yizhan_flash
+elif [ -x /mnt/mmc/custom/yizhan_flash ]; then
+	FLASHER=/mnt/mmc/custom/yizhan_flash
+else
+	echo "ERROR: yizhan_flash not found!"
+	exit 1
+fi
+
+WORK=/tmp/sysupgrade_work
+rm -rf "$WORK"
+mkdir -p "$WORK"
+
+echo "[SYSUPGRADE] Extracting $PKG ..."
+tar -xzf "$PKG" -C "$WORK"
+
+if [ ! -f "$WORK/rootfs.cpio.gz" ]; then
+	echo "ERROR: rootfs.cpio.gz missing in package!"
+	rm -rf "$WORK"
+	exit 1
+fi
+
+if [ -f "$WORK/rootfs.cpio.gz.sha256" ] && command -v sha256sum >/dev/null 2>&1; then
+	echo "[SYSUPGRADE] Verifying SHA256..."
+	(cd "$WORK" && sha256sum -c rootfs.cpio.gz.sha256)
+elif [ -f "$WORK/rootfs.cpio.gz.md5" ] && command -v md5sum >/dev/null 2>&1; then
+	echo "[SYSUPGRADE] Verifying MD5..."
+	(cd "$WORK" && md5sum -c rootfs.cpio.gz.md5)
+fi
+
+echo "[SYSUPGRADE] Checking gzip integrity..."
+gzip -t "$WORK/rootfs.cpio.gz"
+
+echo "[SYSUPGRADE] Flashing /dev/mtd2..."
+"$FLASHER" /dev/mtd2 "$WORK/rootfs.cpio.gz"
+
+mv "$PKG" "${PKG}.done"
+rm -rf "$WORK"
+sync
+
+echo "[SYSUPGRADE] Update complete!"
+if [ "$NO_REBOOT" != "--no-reboot" ]; then
+	echo "[SYSUPGRADE] Rebooting in 2 seconds..."
+	sleep 2
+	reboot
+fi
