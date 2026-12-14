@@ -27,6 +27,7 @@ add_executable(yizhan_engine
     src/engine_main.cpp
     src/engine_pipeline.cpp
     src/engine_recorder.cpp
+    src/engine_uvc.cpp
 )
 target_include_directories(yizhan_engine PRIVATE include)
 target_compile_options(yizhan_engine PRIVATE -Wall -Wextra -O2)

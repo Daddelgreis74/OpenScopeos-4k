@@ -1,6 +1,7 @@
 #include "camera_ctrl.hpp"
 #include "engine_pipeline.hpp"
 #include "engine_recorder.hpp"
+#include "engine_uvc.hpp"
 #include "fb.hpp"
 #include "keymap.h"
 
@@ -201,7 +202,7 @@ static int run_probe() {
     return 0;
 }
 
-static int run_live(int res_idx, int duration_sec) {
+static int run_live(int res_idx, int duration_sec, bool enable_uvc) {
     std::signal(SIGINT, on_signal);
     std::signal(SIGTERM, on_signal);
 
@@ -216,6 +217,10 @@ static int run_live(int res_idx, int duration_sec) {
         return 1;
     }
     NativeRecorder recorder;
+    NativeUvcStreamer uvc;
+    if (enable_uvc) {
+        uvc.start(mi, pipe.cap_width(), pipe.cap_height(), "/dev/video0");
+    }
 
     CameraSettings cfg;
     cfg.load();
@@ -352,7 +357,8 @@ static int run_live(int res_idx, int duration_sec) {
                                         std::snprintf(toast, sizeof(toast), "Aufnahme-Fehler");
                                     }
                                 } else {
-                                    recorder.stop_recording();
+                                    uvc.stop();
+    recorder.stop_recording();
                                     cfg.recording = false;
                                     std::snprintf(toast, sizeof(toast), "Aufnahme gespeichert");
                                 }
@@ -398,6 +404,7 @@ static int run_live(int res_idx, int duration_sec) {
         if (dirty && fb_ok) render_ui(fb, cfg, menu_open, menu_idx, menu_items, toast, rec_start);
     }
 
+    uvc.stop();
     recorder.stop_recording();
     if (fb_ok) { fb.clear(0x00000000); fb.present(); }
     for (auto& d : devs) close(d.fd);
@@ -408,16 +415,18 @@ static int run_live(int res_idx, int duration_sec) {
 
 int main(int argc, char** argv) {
     bool probe_only = false;
+    bool enable_uvc = true;
     int res_idx = 0;
     int duration_sec = 0;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--probe") == 0) probe_only = true;
+        else if (std::strcmp(argv[i], "--no-uvc") == 0) enable_uvc = false;
         else if (std::strcmp(argv[i], "--res") == 0 && i + 1 < argc) res_idx = std::atoi(argv[++i]);
         else if (std::strcmp(argv[i], "--duration") == 0 && i + 1 < argc) duration_sec = std::atoi(argv[++i]);
         else if (std::strcmp(argv[i], "--help") == 0) {
-            std::printf("Usage: yizhan_engine [--probe | --run] [--res N] [--duration SEC]\n");
+            std::printf("Usage: yizhan_engine [--probe | --run] [--no-uvc] [--res N] [--duration SEC]\n");
             return 0;
         }
     }
-    return probe_only ? run_probe() : run_live(res_idx, duration_sec);
+    return probe_only ? run_probe() : run_live(res_idx, duration_sec, enable_uvc);
 }
