@@ -87,6 +87,8 @@ public:
     Fn_MI_DISP_SetInputPortAttr disp_set_port_attr = nullptr;
     Fn_MI_DISP_EnableInputPort disp_enable_port = nullptr;
     Fn_MI_DISP_DisableInputPort disp_disable_port = nullptr;
+    Fn_MI_DISP_PauseInputPort disp_pause_port = nullptr;
+    Fn_MI_DISP_ResumeInputPort disp_resume_port = nullptr;
     Fn_MI_DISP_SetInputPortSyncMode disp_set_sync_mode = nullptr;
 
     // MI_HDMI
@@ -216,6 +218,8 @@ public:
         resolve(disp_set_port_attr, "MI_DISP_SetInputPortAttr", verbose);
         resolve(disp_enable_port, "MI_DISP_EnableInputPort", verbose);
         resolve(disp_disable_port, "MI_DISP_DisableInputPort", verbose);
+        resolve(disp_pause_port, "MI_DISP_PauseInputPort", false);
+        resolve(disp_resume_port, "MI_DISP_ResumeInputPort", false);
         resolve(disp_set_sync_mode, "MI_DISP_SetInputPortSyncMode", verbose);
 
         resolve(hdmi_init, "MI_HDMI_Init", verbose);

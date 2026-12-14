@@ -557,6 +557,8 @@ using Fn_MI_DISP_DisableVideoLayer = MI_S32 (*)(MI_DISP_LAYER DispLayer);
 using Fn_MI_DISP_SetInputPortAttr = MI_S32 (*)(MI_DISP_LAYER DispLayer, MI_DISP_INPUTPORT PortId, MI_DISP_InputPortAttr_t* pstPortAttr);
 using Fn_MI_DISP_EnableInputPort = MI_S32 (*)(MI_DISP_LAYER DispLayer, MI_DISP_INPUTPORT PortId);
 using Fn_MI_DISP_DisableInputPort = MI_S32 (*)(MI_DISP_LAYER DispLayer, MI_DISP_INPUTPORT PortId);
+using Fn_MI_DISP_PauseInputPort = MI_S32 (*)(MI_DISP_LAYER DispLayer, MI_DISP_INPUTPORT PortId);
+using Fn_MI_DISP_ResumeInputPort = MI_S32 (*)(MI_DISP_LAYER DispLayer, MI_DISP_INPUTPORT PortId);
 using Fn_MI_DISP_SetInputPortSyncMode = MI_S32 (*)(MI_DISP_LAYER DispLayer, MI_DISP_INPUTPORT PortId, uint32_t eMode);
 
 // MI_HDMI

@@ -20,14 +20,17 @@ enum class Action {
 };
 
 // Gehäusetasten (/dev/input/event1, soc:adc-keys)
+// Kalibriert am echten Gerät (von oben links nach unten rechts):
+//   [116: ☰]   [103: ▲/🔍+]  [28: ❄]
+//   [105: ◀/🎥] [108: ▼/🔍−]  [106: OK/📷/▶]
 inline Action map_adc_key(uint16_t code) {
     switch (code) {
-        case 103: return Action::UpZoomIn;
-        case 108: return Action::DownZoomOut;
-        case 105: return Action::LeftMinus;
-        case 106: return Action::RightPlusOk;
-        case 28:  return Action::Menu;
-        case 116: return Action::PowerBack;
+        case 116: return Action::Menu;         // Oben links: ☰
+        case 103: return Action::UpZoomIn;     // Oben Mitte: ▲ / 🔍+
+        case 28:  return Action::FreezeToggle; // Oben rechts: ❄
+        case 105: return Action::LeftMinus;    // Unten links: ◀ / 🎥
+        case 108: return Action::DownZoomOut;  // Unten Mitte: ▼ / 🔍−
+        case 106: return Action::RightPlusOk;  // Unten rechts: OK / 📷 / ▶
         default:  return Action::None;
     }
 }

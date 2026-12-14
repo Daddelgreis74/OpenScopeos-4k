@@ -112,6 +112,21 @@ bool NativePipeline::start(MiApi& mi, int res_idx, const char* iq_path) {
 
     std::printf("[PIPE] Sensor %s: %ux%u bayerPix=%u\n", plane.s8SensorName, cap_w_, cap_h_, bayer_pix);
 
+    // Sensor-Anzeigename aus s8SensorName ableiten (z.B. "gc8613_MIPI" -> "GC8613")
+    {
+        const char* raw = reinterpret_cast<const char*>(plane.s8SensorName);
+        size_t len = 0;
+        while (raw[len] != '\0' && len < sizeof(sensor_name_) - 1) {
+            char ch = raw[len];
+            if (ch >= 'a' && ch <= 'z') ch = static_cast<char>(ch - 'a' + 'A');
+            sensor_name_[len++] = ch;
+        }
+        sensor_name_[len] = '\0';
+        char* mipi = std::strstr(sensor_name_, "_MIPI");
+        if (mipi) *mipi = '\0';
+        if (sensor_name_[0] == '\0') std::snprintf(sensor_name_, sizeof(sensor_name_), "4K");
+    }
+
     // 1. VIF
     MI_VIF_GroupAttr_t vgrp{};
     vgrp.eIntfMode = E_MI_VIF_MODE_MIPI;
@@ -261,7 +276,7 @@ bool NativePipeline::start(MiApi& mi, int res_idx, const char* iq_path) {
     }
 
     started_ = true;
-    std::printf("[PIPE] Native IMX415 -> ISP -> SCL -> HDMI 1080p60 active!\n");
+    std::printf("[PIPE] Native %s -> ISP -> SCL -> HDMI 1080p60 active!\n", sensor_name_);
     return true;
 }
 
@@ -401,4 +416,13 @@ void NativePipeline::set_grayscale(bool gray) {
     MI_ISP_IQ_COLORTOGRAY_TYPE_t g{};
     g.bEnable = gray ? 1 : 0;
     mi_->isp_iq_set_gray(0, 0, &g);
+}
+
+bool NativePipeline::set_freeze(bool freeze) {
+    if (!started_ || !mi_) return false;
+    Fn_MI_DISP_PauseInputPort fn = freeze ? mi_->disp_pause_port : mi_->disp_resume_port;
+    if (!fn) return false;
+    if (fn(0, 0) != 0) return false;
+    frozen_ = freeze;
+    return true;
 }

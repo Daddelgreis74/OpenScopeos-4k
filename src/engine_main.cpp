@@ -69,7 +69,8 @@ static void apply_direct_setting(const MenuItem& item, NativePipeline& pipe, con
 }
 
 static void render_ui(Framebuffer& fb, const CameraSettings& cfg, bool menu_open, int menu_idx,
-                      const std::vector<MenuItem>& items, const char* toast, time_t rec_start) {
+                      const std::vector<MenuItem>& items, const char* toast, time_t rec_start,
+                      const char* sensor_name, bool frozen) {
     fb.clear(0x00000000);
     int w = static_cast<int>(fb.width());
     int h = static_cast<int>(fb.height());
@@ -120,13 +121,19 @@ static void render_ui(Framebuffer& fb, const CameraSettings& cfg, bool menu_open
         fb.fill_rect(24, 20, w - 48, 3, 0xFF00D4FF);
         char top[200];
         std::snprintf(top, sizeof(top),
-                      "YIZHAN 4K NATIVE | IMX415 | %s EV:%+d | Zoom:%d.0x | P%d:%s",
+                      "YIZHAN 4K NATIVE | %s | %s EV:%+d | Zoom:%d.0x | P%d:%s",
+                      sensor_name ? sensor_name : "4K",
                       cfg.ae_manual ? "ME" : "AE",
                       cfg.ev,
                       cfg.zoom_idx + 1,
                       cfg.calib_profile + 1,
                       kGridNames[cfg.grid_mode % 4]);
         fb.draw_text(42, 38, top, 2, 0xFFFFFFFF);
+        if (frozen) {
+            int fx = cfg.recording ? (w - 460) : (w - 250);
+            fb.fill_rect(fx, 28, 196, 40, 0xE00284C7);
+            fb.draw_text(fx + 20, 38, "STANDBILD", 2, 0xFFFFFFFF);
+        }
         if (cfg.recording) {
             int sec = static_cast<int>(std::time(nullptr) - rec_start);
             char rbuf[48];
@@ -156,7 +163,7 @@ static void render_ui(Framebuffer& fb, const CameraSettings& cfg, bool menu_open
             }
             fb.draw_text(mx + 420, ry + 6, vbuf, 2, sel ? 0xFF00FF88 : 0xFF94A3B8);
         }
-        fb.draw_text(mx + 20, my + mh - 32, "Hoch/Runter: Wählen | -/+: Ändern | M: Schließen", 2, 0xFF94A3B8);
+        fb.draw_text(mx + 20, my + mh - 32, "Hoch/Runter: Wählen | -/+: Ändern | Menü: Schließen", 2, 0xFF94A3B8);
     }
 
     if (toast && toast[0] != '\0') {
@@ -270,7 +277,7 @@ static int run_live(int res_idx, int duration_sec, bool enable_uvc) {
     time_t toast_until = start_time + 3;
     time_t last_sec = start_time;
 
-    if (fb_ok) render_ui(fb, cfg, menu_open, menu_idx, menu_items, toast, rec_start);
+    if (fb_ok) render_ui(fb, cfg, menu_open, menu_idx, menu_items, toast, rec_start, pipe.sensor_name(), pipe.frozen());
 
     while (g_running) {
         time_t now = std::time(nullptr);
@@ -294,6 +301,11 @@ static int run_live(int res_idx, int duration_sec, bool enable_uvc) {
                     if (ev.type != EV_KEY || ev.value != 1) continue;
                     Action act = devs[i].is_ir ? map_ir_key(ev.code) : map_adc_key(ev.code);
                     if (act == Action::None) continue;
+                    // Im Live-Bild lösen ◀/🎥 und OK/📷/▶ auf den Gehäusetasten Video bzw. Foto aus
+                    if (!menu_open && !devs[i].is_ir) {
+                        if (act == Action::LeftMinus) act = Action::Video;
+                        else if (act == Action::RightPlusOk) act = Action::Photo;
+                    }
                     dirty = true;
                     toast_until = now + 2;
 
@@ -356,12 +368,19 @@ static int run_live(int res_idx, int duration_sec, bool enable_uvc) {
                                         std::snprintf(toast, sizeof(toast), "Aufnahme-Fehler");
                                     }
                                 } else {
-                                    uvc.stop();
-    recorder.stop_recording();
+                                    recorder.stop_recording();
                                     cfg.recording = false;
                                     std::snprintf(toast, sizeof(toast), "Aufnahme gespeichert");
                                 }
                                 break;
+                            case Action::FreezeToggle: {
+                                bool next = !pipe.frozen();
+                                bool ok = pipe.set_freeze(next);
+                                std::snprintf(toast, sizeof(toast),
+                                              ok ? (next ? "Standbild EIN" : "Standbild AUS")
+                                                 : "Standbild nicht verfügbar");
+                                break;
+                            }
                             case Action::ExposureAuto:
                                 cfg.ae_manual = 0;
                                 pipe.set_ae_manual(false);
@@ -400,7 +419,7 @@ static int run_live(int res_idx, int duration_sec, bool enable_uvc) {
             }
         }
 
-        if (dirty && fb_ok) render_ui(fb, cfg, menu_open, menu_idx, menu_items, toast, rec_start);
+        if (dirty && fb_ok) render_ui(fb, cfg, menu_open, menu_idx, menu_items, toast, rec_start, pipe.sensor_name(), pipe.frozen());
     }
 
     uvc.stop();
