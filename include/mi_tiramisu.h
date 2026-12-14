@@ -1,0 +1,272 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+
+// =============================================================================
+// SigmaStar Mercury6 ("Tiramisu", SSC8836, MI SDK 20220606) 32-bit ARM ABI
+// =============================================================================
+
+using MI_S32 = int32_t;
+using MI_U8 = uint8_t;
+using MI_U16 = uint16_t;
+using MI_U32 = uint32_t;
+using MI_U64 = uint64_t;
+using MI_BOOL = uint8_t;
+using MI_PHY = uint64_t;
+using MI_SNR_PADID = uint32_t;
+using MI_VIF_GROUP = uint32_t;
+using MI_VIF_DEV = uint32_t;
+using MI_VIF_PORT = uint32_t;
+using MI_ISP_DEV = uint32_t;
+using MI_ISP_CHANNEL = uint32_t;
+using MI_ISP_PORT = uint32_t;
+using MI_SCL_DEV = uint32_t;
+using MI_SCL_CHANNEL = uint32_t;
+using MI_SCL_PORT = uint32_t;
+using MI_DISP_DEV = uint32_t;
+using MI_DISP_LAYER = uint32_t;
+using MI_DISP_INPUTPORT = uint32_t;
+using MI_HDMI_DeviceId_e = uint32_t;
+using MI_VENC_DEV = uint32_t;
+using MI_VENC_CHN = uint32_t;
+
+enum MI_ModuleId_e : uint32_t {
+    E_MI_MODULE_ID_VIF = 6,
+    E_MI_MODULE_ID_VENC = 2,
+    E_MI_MODULE_ID_DISP = 17,
+    E_MI_MODULE_ID_ISP = 32,
+    E_MI_MODULE_ID_SCL = 34,
+};
+
+struct MI_SYS_Version_t {
+    uint8_t u8Version[128];
+};
+
+struct MI_SYS_ChnPort_t {
+    uint32_t eModId;
+    uint32_t u32DevId;
+    uint32_t u32ChnId;
+    uint32_t u32PortId;
+};
+
+struct MI_SYS_WindowRect_t {
+    uint16_t u16X;
+    uint16_t u16Y;
+    uint16_t u16Width;
+    uint16_t u16Height;
+};
+
+struct MI_SYS_WindowSize_t {
+    uint16_t u16Width;
+    uint16_t u16Height;
+};
+
+struct MI_SNR_Res_t {
+    MI_SYS_WindowRect_t stCropRect;
+    MI_SYS_WindowSize_t stOutputSize;
+    uint32_t u32MaxFps;
+    uint32_t u32MinFps;
+    char strResDesc[32];
+};
+
+struct MI_SNR_PADInfo_t {
+    uint32_t eIntfMode;
+    uint8_t _pad[48];
+};
+
+struct MI_SNR_PlaneInfo_t {
+    uint32_t u32PlaneID;
+    char s8SensorName[32];
+    MI_SYS_WindowRect_t stCapRect;
+    uint32_t eBayerId;
+    uint32_t ePixPrecision;
+    uint32_t eHdrSrc;
+    uint32_t u32ShutterUs;
+    uint32_t u32SensorGainX1024;
+    uint32_t u32CompGain;
+    uint32_t ePixel;
+};
+
+struct MI_VIF_GroupAttr_t {
+    uint32_t eIntfMode;
+    uint32_t eWorkMode;
+    uint32_t eHDRType;
+    uint32_t eClkEdge;
+    uint32_t _reserved[3];
+};
+
+struct MI_VIF_DevAttr_t {
+    uint32_t eInputPixel;
+    MI_SYS_WindowRect_t stInputRect;
+    uint32_t eField;
+    uint8_t bEnH2T1PMode;
+    uint8_t _pad[3];
+};
+
+struct MI_VIF_OutputPortAttr_t {
+    MI_SYS_WindowRect_t stCapRect;
+    MI_SYS_WindowSize_t stDestSize;
+    uint32_t ePixFormat;
+    uint32_t eFrameRate;
+};
+
+struct MI_ISP_DevAttr_t {
+    uint32_t u32DevStitchMask;
+};
+
+struct MI_ISP_ChannelAttr_t {
+    uint32_t u32SensorBindId;
+    uint8_t _reserved[76];
+};
+
+struct MI_ISP_ChnParam_t {
+    uint32_t eHDRType;
+    uint32_t e3DNRLevel;
+    uint8_t bMirror;
+    uint8_t bFlip;
+    uint8_t _pad[2];
+    uint32_t eRot;
+};
+
+struct MI_ISP_OutPortParam_t {
+    MI_SYS_WindowRect_t stCropRect;
+    uint32_t ePixelFormat;
+};
+
+struct MI_SCL_DevAttr_t {
+    uint32_t u32NeedUseHWOutPortMask;
+};
+
+struct MI_SCL_ChannelAttr_t {
+    uint32_t u32Reserved;
+};
+
+struct MI_SCL_ChnParam_t {
+    uint32_t eRot;
+};
+
+struct MI_SCL_OutPortParam_t {
+    MI_SYS_WindowRect_t stSCLOutCropRect;
+    MI_SYS_WindowSize_t stSCLOutputSize;
+    uint8_t bMirror;
+    uint8_t bFlip;
+    uint8_t _pad[2];
+    uint32_t ePixelFormat;
+    uint32_t eCompressMode;
+};
+
+// ABI layout verification (Mercury6 Tiramisu)
+static_assert(sizeof(MI_SYS_Version_t) == 0x80, "MI_SYS_Version_t size");
+static_assert(sizeof(MI_SYS_ChnPort_t) == 0x10, "MI_SYS_ChnPort_t size");
+static_assert(offsetof(MI_SYS_ChnPort_t, u32PortId) == 0x0c, "MI_SYS_ChnPort_t.u32PortId");
+static_assert(sizeof(MI_SYS_WindowRect_t) == 8, "MI_SYS_WindowRect_t size");
+static_assert(sizeof(MI_SYS_WindowSize_t) == 4, "MI_SYS_WindowSize_t size");
+
+static_assert(sizeof(MI_SNR_Res_t) == 0x34, "MI_SNR_Res_t size");
+static_assert(offsetof(MI_SNR_Res_t, stOutputSize) == 8, "MI_SNR_Res_t.stOutputSize");
+static_assert(offsetof(MI_SNR_Res_t, u32MaxFps) == 0x0c, "MI_SNR_Res_t.u32MaxFps");
+static_assert(offsetof(MI_SNR_Res_t, strResDesc) == 0x14, "MI_SNR_Res_t.strResDesc");
+
+static_assert(sizeof(MI_SNR_PADInfo_t) == 0x34, "MI_SNR_PADInfo_t size");
+static_assert(sizeof(MI_SNR_PlaneInfo_t) == 0x48, "MI_SNR_PlaneInfo_t size");
+static_assert(offsetof(MI_SNR_PlaneInfo_t, stCapRect) == 0x24, "MI_SNR_PlaneInfo_t.stCapRect");
+static_assert(offsetof(MI_SNR_PlaneInfo_t, eBayerId) == 0x2c, "MI_SNR_PlaneInfo_t.eBayerId");
+static_assert(offsetof(MI_SNR_PlaneInfo_t, ePixPrecision) == 0x30, "MI_SNR_PlaneInfo_t.ePixPrecision");
+static_assert(offsetof(MI_SNR_PlaneInfo_t, ePixel) == 0x44, "MI_SNR_PlaneInfo_t.ePixel");
+
+static_assert(sizeof(MI_VIF_GroupAttr_t) == 0x1c, "MI_VIF_GroupAttr_t size");
+static_assert(sizeof(MI_VIF_DevAttr_t) == 0x14, "MI_VIF_DevAttr_t size");
+static_assert(sizeof(MI_VIF_OutputPortAttr_t) == 0x14, "MI_VIF_OutputPortAttr_t size");
+
+static_assert(sizeof(MI_ISP_DevAttr_t) == 4, "MI_ISP_DevAttr_t size");
+static_assert(sizeof(MI_ISP_ChannelAttr_t) == 0x50, "MI_ISP_ChannelAttr_t size");
+static_assert(sizeof(MI_ISP_ChnParam_t) == 0x10, "MI_ISP_ChnParam_t size");
+static_assert(offsetof(MI_ISP_ChnParam_t, bMirror) == 8, "MI_ISP_ChnParam_t.bMirror");
+static_assert(offsetof(MI_ISP_ChnParam_t, bFlip) == 9, "MI_ISP_ChnParam_t.bFlip");
+static_assert(offsetof(MI_ISP_ChnParam_t, eRot) == 0x0c, "MI_ISP_ChnParam_t.eRot");
+static_assert(sizeof(MI_ISP_OutPortParam_t) == 0x0c, "MI_ISP_OutPortParam_t size");
+
+static_assert(sizeof(MI_SCL_DevAttr_t) == 4, "MI_SCL_DevAttr_t size");
+static_assert(sizeof(MI_SCL_ChannelAttr_t) == 4, "MI_SCL_ChannelAttr_t size");
+static_assert(sizeof(MI_SCL_ChnParam_t) == 4, "MI_SCL_ChnParam_t size");
+static_assert(sizeof(MI_SCL_OutPortParam_t) == 0x18, "MI_SCL_OutPortParam_t size");
+static_assert(offsetof(MI_SCL_OutPortParam_t, bMirror) == 0x0c, "MI_SCL_OutPortParam_t.bMirror");
+static_assert(offsetof(MI_SCL_OutPortParam_t, bFlip) == 0x0d, "MI_SCL_OutPortParam_t.bFlip");
+static_assert(offsetof(MI_SCL_OutPortParam_t, ePixelFormat) == 0x10, "MI_SCL_OutPortParam_t.ePixelFormat");
+static_assert(offsetof(MI_SCL_OutPortParam_t, eCompressMode) == 0x14, "MI_SCL_OutPortParam_t.eCompressMode");
+
+extern "C" {
+// MI_SYS
+using Fn_MI_SYS_Init = MI_S32 (*)(MI_U16 u16SocId);
+using Fn_MI_SYS_Exit = MI_S32 (*)(MI_U16 u16SocId);
+using Fn_MI_SYS_GetVersion = MI_S32 (*)(MI_U16 u16SocId, MI_SYS_Version_t* pstVersion);
+using Fn_MI_SYS_BindChnPort2 = MI_S32 (*)(MI_U16 u16SocId, MI_SYS_ChnPort_t* pstSrc, MI_SYS_ChnPort_t* pstDst,
+                                          MI_U32 u32SrcFrmrate, MI_U32 u32DstFrmrate, uint32_t eBindType, MI_U32 u32BindParam);
+using Fn_MI_SYS_UnBindChnPort = MI_S32 (*)(MI_U16 u16SocId, MI_SYS_ChnPort_t* pstSrc, MI_SYS_ChnPort_t* pstDst);
+using Fn_MI_SYS_SetChnOutputPortDepth = MI_S32 (*)(MI_U16 u16SocId, MI_SYS_ChnPort_t* pstChnPort,
+                                                   MI_U32 u32UserFrameDepth, MI_U32 u32BufQueueDepth);
+
+// MI_SNR
+using Fn_MI_SNR_InitDev = MI_S32 (*)(void* pstInitParam);
+using Fn_MI_SNR_DeInitDev = MI_S32 (*)(void);
+using Fn_MI_SNR_SetPlaneMode = MI_S32 (*)(MI_SNR_PADID ePADId, MI_BOOL bEnable);
+using Fn_MI_SNR_QueryResCount = MI_S32 (*)(MI_SNR_PADID ePADId, MI_U32* pu32ResCount);
+using Fn_MI_SNR_GetRes = MI_S32 (*)(MI_SNR_PADID ePADId, MI_U8 u8ResIdx, MI_SNR_Res_t* pstRes);
+using Fn_MI_SNR_SetRes = MI_S32 (*)(MI_SNR_PADID ePADId, MI_U8 u8ResIdx);
+using Fn_MI_SNR_Enable = MI_S32 (*)(MI_SNR_PADID ePADId);
+using Fn_MI_SNR_Disable = MI_S32 (*)(MI_SNR_PADID ePADId);
+using Fn_MI_SNR_GetPadInfo = MI_S32 (*)(MI_SNR_PADID ePADId, MI_SNR_PADInfo_t* pstPadInfo);
+using Fn_MI_SNR_GetPlaneInfo = MI_S32 (*)(MI_SNR_PADID ePADId, MI_U32 u32PlaneID, MI_SNR_PlaneInfo_t* pstPlaneInfo);
+using Fn_MI_SNR_SetFps = MI_S32 (*)(MI_SNR_PADID ePADId, MI_U32 u32Fps);
+
+// MI_VIF
+using Fn_MI_VIF_CreateDevGroup = MI_S32 (*)(MI_VIF_GROUP GroupId, MI_VIF_GroupAttr_t* pstGroupAttr);
+using Fn_MI_VIF_SetDevAttr = MI_S32 (*)(MI_VIF_DEV DevId, MI_VIF_DevAttr_t* pstDevAttr);
+using Fn_MI_VIF_EnableDev = MI_S32 (*)(MI_VIF_DEV DevId);
+using Fn_MI_VIF_SetOutputPortAttr = MI_S32 (*)(MI_VIF_DEV DevId, MI_VIF_PORT PortId, MI_VIF_OutputPortAttr_t* pstAttr);
+using Fn_MI_VIF_EnableOutputPort = MI_S32 (*)(MI_VIF_DEV DevId, MI_VIF_PORT PortId);
+
+// MI_ISP
+using Fn_MI_ISP_CreateDevice = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_DevAttr_t* pstDevAttr);
+using Fn_MI_ISP_CreateChannel = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, MI_ISP_ChannelAttr_t* pstAttr);
+using Fn_MI_ISP_SetChnParam = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, MI_ISP_ChnParam_t* pstParam);
+using Fn_MI_ISP_StartChannel = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId);
+using Fn_MI_ISP_SetOutputPortParam = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, MI_ISP_PORT PortId, MI_ISP_OutPortParam_t* pstParam);
+using Fn_MI_ISP_EnableOutputPort = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, MI_ISP_PORT PortId);
+using Fn_MI_ISP_API_CmdLoadBinFile = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, char* filepath, MI_U32 user_key);
+
+// MI_SCL
+using Fn_MI_SCL_CreateDevice = MI_S32 (*)(MI_SCL_DEV DevId, MI_SCL_DevAttr_t* pstDevAttr);
+using Fn_MI_SCL_CreateChannel = MI_S32 (*)(MI_SCL_DEV DevId, MI_SCL_CHANNEL ChnId, MI_SCL_ChannelAttr_t* pstAttr);
+using Fn_MI_SCL_SetChnParam = MI_S32 (*)(MI_SCL_DEV DevId, MI_SCL_CHANNEL ChnId, MI_SCL_ChnParam_t* pstParam);
+using Fn_MI_SCL_StartChannel = MI_S32 (*)(MI_SCL_DEV DevId, MI_SCL_CHANNEL ChnId);
+using Fn_MI_SCL_SetOutputPortParam = MI_S32 (*)(MI_SCL_DEV DevId, MI_SCL_CHANNEL ChnId, MI_SCL_PORT PortId, MI_SCL_OutPortParam_t* pstParam);
+using Fn_MI_SCL_EnableOutputPort = MI_S32 (*)(MI_SCL_DEV DevId, MI_SCL_CHANNEL ChnId, MI_SCL_PORT PortId);
+
+// MI_DISP
+using Fn_MI_DISP_InitDev = MI_S32 (*)(void* pstInitParam);
+using Fn_MI_DISP_SetPubAttr = MI_S32 (*)(MI_DISP_DEV DispDev, void* pstPubAttr);
+using Fn_MI_DISP_Enable = MI_S32 (*)(MI_DISP_DEV DispDev);
+using Fn_MI_DISP_BindVideoLayer = MI_S32 (*)(MI_DISP_LAYER DispLayer, MI_DISP_DEV DispDev);
+using Fn_MI_DISP_SetVideoLayerAttr = MI_S32 (*)(MI_DISP_LAYER DispLayer, void* pstLayerAttr);
+using Fn_MI_DISP_EnableVideoLayer = MI_S32 (*)(MI_DISP_LAYER DispLayer);
+using Fn_MI_DISP_SetInputPortAttr = MI_S32 (*)(MI_DISP_LAYER DispLayer, MI_DISP_INPUTPORT PortId, void* pstPortAttr);
+using Fn_MI_DISP_EnableInputPort = MI_S32 (*)(MI_DISP_LAYER DispLayer, MI_DISP_INPUTPORT PortId);
+
+// MI_HDMI
+using Fn_MI_HDMI_Init = MI_S32 (*)(void* pstInitParam);
+using Fn_MI_HDMI_Open = MI_S32 (*)(MI_HDMI_DeviceId_e eHdmi);
+using Fn_MI_HDMI_SetAttr = MI_S32 (*)(MI_HDMI_DeviceId_e eHdmi, void* pstAttr);
+using Fn_MI_HDMI_Start = MI_S32 (*)(MI_HDMI_DeviceId_e eHdmi);
+
+// MI_VENC
+using Fn_MI_VENC_CreateDev = MI_S32 (*)(MI_VENC_DEV VeDev, void* pstInitParam);
+using Fn_MI_VENC_CreateChn = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_CHN VeChn, void* pstAttr);
+using Fn_MI_VENC_StartRecvPic = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_CHN VeChn);
+using Fn_MI_VENC_GetStream = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_CHN VeChn, void* pstStream, MI_S32 s32MilliSec);
+using Fn_MI_VENC_ReleaseStream = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_CHN VeChn, void* pstStream);
+
+// CUS3A
+using Fn_CUS3A_RegInterfaceEX = int (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, int eType, void* pIspAdapter);
+}

@@ -22,3 +22,10 @@ add_executable(yizhan_flash
     src/flash.cpp
 )
 target_compile_options(yizhan_flash PRIVATE -Wall -Wextra -O2)
+
+add_executable(yizhan_engine
+    src/engine_main.cpp
+)
+target_include_directories(yizhan_engine PRIVATE include)
+target_compile_options(yizhan_engine PRIVATE -Wall -Wextra -O2)
+target_link_libraries(yizhan_engine PRIVATE dl pthread)
