@@ -87,6 +87,7 @@ if [ -f /mnt/mmc/custom/native_engine ] && [ -f /mnt/mmc/custom/yizhan_engine ];
 	LD_LIBRARY_PATH=/lib:/customer/UI/lib:/customer/wifi/lib /mnt/mmc/custom/yizhan_engine --probe > /mnt/mmc/custom/yizhan_probe.log 2>&1
 	echo "[CUSTOM] Starte yizhan_engine live..."
 	LD_LIBRARY_PATH=/lib:/customer/UI/lib:/customer/wifi/lib /mnt/mmc/custom/yizhan_engine </dev/null >/mnt/mmc/custom/yizhan_engine.log 2>&1 &
+	(sleep 4; dmesg | tail -n 50 > /mnt/mmc/custom/dmesg.log) &
 	exit 0
 fi
 

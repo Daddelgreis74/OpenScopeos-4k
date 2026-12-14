@@ -183,7 +183,6 @@ static int run_probe() {
             std::printf("MI_SYS Version: %s\n", reinterpret_cast<const char*>(ver.u8Version));
         }
     }
-    if (mi.snr_init_dev) mi.snr_init_dev(nullptr);
     if (mi.snr_set_plane_mode) mi.snr_set_plane_mode(0, 0);
 
     MI_U32 res_count = 0;
@@ -414,9 +413,10 @@ static int run_live(int res_idx, int duration_sec, bool enable_uvc) {
 }
 
 int main(int argc, char** argv) {
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
     bool probe_only = false;
     bool enable_uvc = true;
-    int res_idx = 0;
+    int res_idx = 7;
     int duration_sec = 0;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--probe") == 0) probe_only = true;

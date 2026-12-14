@@ -4,7 +4,7 @@
 
 class NativePipeline {
 public:
-    bool start(MiApi& mi, int res_idx = 0, const char* iq_path = "/bootconfig/iqfile/isp_api_415.bin");
+    bool start(MiApi& mi, int res_idx = 7, const char* iq_path = "/bootconfig/iqfile/isp_api_415.bin");
     void stop();
 
     void set_scl_view(int zoom_idx, bool mirror_h, bool mirror_v);

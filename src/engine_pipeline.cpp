@@ -23,13 +23,22 @@ bool NativePipeline::start(MiApi& mi, int res_idx, const char* iq_path) {
 
     if (!mi_chk("MI_SYS_Init", mi.sys_init(0))) return false;
 
-    if (mi.snr_init_dev) mi.snr_init_dev(nullptr);
+    if (mi.snr_disable) mi.snr_disable(0);
     if (mi.snr_set_plane_mode) mi_chk("MI_SNR_SetPlaneMode", mi.snr_set_plane_mode(0, 0));
-    if (!mi_chk("MI_SNR_SetRes", mi.snr_set_res(0, static_cast<MI_U8>(res_idx)))) {
-        mi.sys_exit(0);
-        return false;
+
+    int try_modes[] = {res_idx, 7, 6, 0};
+    bool snr_ok = false;
+    for (int i = 0; i < 4; ++i) {
+        int m = try_modes[i];
+        if (i > 0 && m == res_idx) continue;
+        if (mi.snr_set_res(0, static_cast<MI_U8>(m)) == 0 && mi.snr_enable(0) == 0) {
+            std::printf("[PIPE] MI_SNR enabled with Mode[%d]\n", m);
+            snr_ok = true;
+            break;
+        }
     }
-    if (!mi_chk("MI_SNR_Enable", mi.snr_enable(0))) {
+    if (!snr_ok) {
+        std::printf("[ERR] MI_SNR_SetRes/Enable failed on all fallback modes\n");
         mi.sys_exit(0);
         return false;
     }
