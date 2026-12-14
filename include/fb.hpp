@@ -73,6 +73,39 @@ public:
     void draw_hline(int x, int y, int w, uint32_t argb) { fill_rect(x, y, w, 1, argb); }
     void draw_vline(int x, int y, int h, uint32_t argb) { fill_rect(x, y, 1, h, argb); }
 
+    void draw_line(int x0, int y0, int x1, int y1, int thickness, uint32_t argb) {
+        int dx = (x1 > x0) ? (x1 - x0) : (x0 - x1);
+        int dy = (y1 > y0) ? (y1 - y0) : (y0 - y1);
+        int sx = (x0 < x1) ? 1 : -1;
+        int sy = (y0 < y1) ? 1 : -1;
+        int err = dx - dy;
+        int half = thickness / 2;
+        while (true) {
+            fill_rect(x0 - half, y0 - half, thickness, thickness, argb);
+            if (x0 == x1 && y0 == y1) break;
+            int e2 = 2 * err;
+            if (e2 > -dy) { err -= dy; x0 += sx; }
+            if (e2 < dx)  { err += dx; y0 += sy; }
+        }
+    }
+
+    void draw_cursor(int x, int y) {
+        static const uint8_t kRows[18] = {
+            0x01, 0x03, 0x07, 0x0F, 0x1F, 0x3F, 0x7F, 0xFF,
+            0x1FF >> 0 ? 0xFF : 0xFF
+        };
+        (void)kRows;
+        // Crisp 12x18 arrow cursor with black outline and white fill
+        for (int row = 0; row < 16; ++row) {
+            int w = (row < 11) ? (row + 1) : (row < 13 ? 6 : 3);
+            fill_rect(x, y + row, w + 2, 1, 0xFF000000);
+            if (w > 1 && row > 0 && row < 15) {
+                fill_rect(x + 1, y + row, w, 1, 0xFFFFFFFF);
+            }
+        }
+        fill_rect(x + 1, y + 1, 1, 1, 0xFFFFFFFF);
+    }
+
     void draw_text(int x, int y, const char* utf8, int scale, uint32_t argb) {
         int cx = x;
         const uint8_t* p = reinterpret_cast<const uint8_t*>(utf8);
