@@ -80,8 +80,11 @@ struct CameraSettings {
     bool recording = false;
     int freeze_mode = 0;     // 0=Aus, 1=Standbild, 2=Links, 3=Rechts
 
-    void load(const char* path = "/mnt/mmc/custom/yizhan_app.cfg") {
+    void load(const char* path = "/customer/yizhan_app.cfg") {
         FILE* f = std::fopen(path, "r");
+        if (!f && std::strcmp(path, "/customer/yizhan_app.cfg") == 0) {
+            f = std::fopen("/mnt/mmc/custom/yizhan_app.cfg", "r");
+        }
         if (!f) return;
         char line[128];
         while (std::fgets(line, sizeof(line), f)) {
@@ -111,7 +114,7 @@ struct CameraSettings {
         std::fclose(f);
     }
 
-    void save(const char* path = "/mnt/mmc/custom/yizhan_app.cfg") const {
+    void save(const char* path = "/customer/yizhan_app.cfg") const {
         FILE* f = std::fopen(path, "w");
         if (!f) return;
         std::fprintf(f, "brightness=%d\n", brightness);

@@ -8,7 +8,8 @@ import os
 import sys
 import tarfile
 
-DEMO_SH = """pidof cardv >/dev/null 2>&1 && return 0 2>/dev/null
+DEMO_SH = """pidof yizhan_engine >/dev/null 2>&1 && return 0 2>/dev/null
+pidof cardv >/dev/null 2>&1 && return 0 2>/dev/null
 insmod /bootconfig/modules/4.9.227/mhal.ko
 #misc_mod_list
 insmod /bootconfig/modules/4.9.227/mi_common.ko
@@ -107,14 +108,9 @@ else
 \tinsmod /customer/modules/4.9.227/udc-msb250x.ko
 \tinsmod /customer/modules/4.9.227/g_webcam.ko streaming_maxpacket=3072 uac_function_enable=0
 
-\tif [ -f /bootconfig/custom/default.ini ]; then
-\t\tcardv /bootconfig/custom/default.ini &
-\telse
-\t\tcardv /bootconfig/bin/default.ini &
-\tfi
-
-\tif [ -x /bootconfig/bin/yizhan_app ]; then
-\t\t(sleep 3; LD_LIBRARY_PATH=/lib:/customer/UI/lib:/customer/wifi/lib /bootconfig/bin/yizhan_app </dev/null >/tmp/yizhan_app.log 2>&1) &
+\tmkdir -p /mnt/mmc/DCIM 2>/dev/null
+\tif [ -x /bootconfig/bin/yizhan_engine ]; then
+\t\tLD_LIBRARY_PATH=/lib:/customer/UI/lib:/customer/wifi/lib /bootconfig/bin/yizhan_engine </dev/null >/tmp/yizhan_engine.log 2>&1 &
 \tfi
 fi
 """
@@ -174,6 +170,7 @@ def main() -> None:
                 ino += 1
 
             files_to_add = [
+                ("bootconfig/bin/yizhan_engine", 0x81ED, os.path.join(custom_dir, "yizhan_engine"), False),
                 ("bootconfig/bin/yizhan_app", 0x81ED, os.path.join(custom_dir, "yizhan_app"), False),
                 ("bootconfig/bin/yizhan_flash", 0x81ED, os.path.join(custom_dir, "yizhan_flash"), False),
                 ("bootconfig/bin/sysupgrade", 0x81ED, os.path.join(custom_dir, "sysupgrade"), True),
@@ -196,6 +193,11 @@ def main() -> None:
             if pad512:
                 out.write(b"\x00" * pad512)
             break
+
+        if name == "bootconfig/bin/cardv":
+            print("Skipped bootconfig/bin/cardv (replaced by yizhan_engine)")
+            pos = next_pos
+            continue
 
         if name == "bootconfig/demo.sh":
             hdr = bytearray(cpio[pos : pos + 110])
