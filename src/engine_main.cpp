@@ -416,7 +416,7 @@ int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     bool probe_only = false;
     bool enable_uvc = true;
-    int res_idx = 7;
+    int res_idx = -1;
     int duration_sec = 0;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--probe") == 0) probe_only = true;

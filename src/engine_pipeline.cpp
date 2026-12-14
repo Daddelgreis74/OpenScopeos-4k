@@ -1,6 +1,7 @@
 #include "engine_pipeline.hpp"
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <unistd.h>
 
@@ -10,6 +11,45 @@ static bool mi_chk(const char* name, MI_S32 rc) {
         return false;
     }
     return true;
+}
+
+static bool try_enable_sensor(MiApi& mi, int preferred_res) {
+    if (mi.snr_disable) mi.snr_disable(0);
+    if (mi.snr_set_plane_mode) mi.snr_set_plane_mode(0, 0);
+
+    MI_U32 cnt = 0;
+    if (!mi.snr_query_res_count || mi.snr_query_res_count(0, &cnt) != 0 || cnt == 0) {
+        return false;
+    }
+
+    int chosen = -1;
+    if (preferred_res >= 0 && static_cast<MI_U32>(preferred_res) < cnt) {
+        chosen = preferred_res;
+    } else {
+        for (MI_U32 i = 0; i < cnt && i < 32; ++i) {
+            MI_SNR_Res_t r{};
+            if (mi.snr_get_res && mi.snr_get_res(0, static_cast<MI_U8>(i), &r) == 0) {
+                if (r.stOutputSize.u16Width >= 3840 && r.u32MaxFps >= 30) {
+                    chosen = static_cast<int>(i);
+                    break;
+                }
+            }
+        }
+        if (chosen < 0) chosen = 0;
+    }
+
+    if (mi.snr_set_res(0, static_cast<MI_U8>(chosen)) == 0 && mi.snr_enable(0) == 0) {
+        std::printf("[PIPE] MI_SNR enabled with Mode[%d] (total %u modes)\n", chosen, cnt);
+        return true;
+    }
+    for (MI_U32 i = 0; i < cnt && i < 8; ++i) {
+        if (static_cast<int>(i) == chosen) continue;
+        if (mi.snr_set_res(0, static_cast<MI_U8>(i)) == 0 && mi.snr_enable(0) == 0) {
+            std::printf("[PIPE] MI_SNR enabled with fallback Mode[%u]\n", i);
+            return true;
+        }
+    }
+    return false;
 }
 
 bool NativePipeline::start(MiApi& mi, int res_idx, const char* iq_path) {
@@ -23,22 +63,35 @@ bool NativePipeline::start(MiApi& mi, int res_idx, const char* iq_path) {
 
     if (!mi_chk("MI_SYS_Init", mi.sys_init(0))) return false;
 
-    if (mi.snr_disable) mi.snr_disable(0);
-    if (mi.snr_set_plane_mode) mi_chk("MI_SNR_SetPlaneMode", mi.snr_set_plane_mode(0, 0));
-
-    int try_modes[] = {res_idx, 7, 6, 0};
-    bool snr_ok = false;
-    for (int i = 0; i < 4; ++i) {
-        int m = try_modes[i];
-        if (i > 0 && m == res_idx) continue;
-        if (mi.snr_set_res(0, static_cast<MI_U8>(m)) == 0 && mi.snr_enable(0) == 0) {
-            std::printf("[PIPE] MI_SNR enabled with Mode[%d]\n", m);
-            snr_ok = true;
-            break;
+    const char* active_iq = iq_path ? iq_path : "/bootconfig/iqfile/isp_api_415.bin";
+    bool snr_ok = try_enable_sensor(mi, res_idx);
+    if (!snr_ok) {
+        struct SensorCand { const char* mod; const char* ko; const char* iq; };
+        const SensorCand cands[] = {
+            {"drv_ms_cus_gc8613_MIPI",  "/bootconfig/modules/4.9.227/gc8613_MIPI.ko",  "/bootconfig/iqfile/isp_api_8613.bin"},
+            {"drv_ms_cus_imx317_MIPI",  "/bootconfig/modules/4.9.227/imx317_MIPI.ko",  "/bootconfig/iqfile/isp_api_317.bin"},
+            {"drv_ms_cus_OS08A10_MIPI", "/bootconfig/modules/4.9.227/OS08A10_MIPI.ko", "/bootconfig/iqfile/isp_api_08A10.bin"},
+        };
+        const char* prev_mod = "drv_ms_cus_imx415_MIPI";
+        for (const auto& c : cands) {
+            char cmd[192];
+            std::snprintf(cmd, sizeof(cmd), "rmmod %s 2>/dev/null; insmod %s chmap=1 lane_num=4", prev_mod, c.ko);
+            std::printf("[PIPE] Probing sensor: %s\n", c.ko);
+            int irc = std::system(cmd);
+            prev_mod = c.mod;
+            if (irc == 0) {
+                usleep(100000);
+                if (try_enable_sensor(mi, -1)) {
+                    active_iq = c.iq;
+                    snr_ok = true;
+                    std::printf("[PIPE] Auto-detected %s -> IQ %s\n", c.ko, active_iq);
+                    break;
+                }
+            }
         }
     }
     if (!snr_ok) {
-        std::printf("[ERR] MI_SNR_SetRes/Enable failed on all fallback modes\n");
+        std::printf("[ERR] No supported MIPI sensor responded!\n");
         mi.sys_exit(0);
         return false;
     }
@@ -201,9 +254,9 @@ bool NativePipeline::start(MiApi& mi, int res_idx, const char* iq_path) {
             usleep(10000);
         }
     }
-    if (mi.isp_load_bin && iq_path) {
+    if (mi.isp_load_bin && active_iq) {
         char path_buf[256];
-        std::snprintf(path_buf, sizeof(path_buf), "%s", iq_path);
+        std::snprintf(path_buf, sizeof(path_buf), "%s", active_iq);
         mi_chk("MI_ISP_API_CmdLoadBinFile", mi.isp_load_bin(0, 0, path_buf, MI_IQ_USER_KEY));
     }
 
