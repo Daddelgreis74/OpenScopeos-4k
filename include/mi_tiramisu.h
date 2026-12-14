@@ -24,19 +24,52 @@ using MI_ISP_PORT = uint32_t;
 using MI_SCL_DEV = uint32_t;
 using MI_SCL_CHANNEL = uint32_t;
 using MI_SCL_PORT = uint32_t;
-using MI_DISP_DEV = uint32_t;
-using MI_DISP_LAYER = uint32_t;
+using MI_DISP_DEV = int32_t;
+using MI_DISP_LAYER = int32_t;
 using MI_DISP_INPUTPORT = uint32_t;
 using MI_HDMI_DeviceId_e = uint32_t;
 using MI_VENC_DEV = uint32_t;
 using MI_VENC_CHN = uint32_t;
 
 enum MI_ModuleId_e : uint32_t {
-    E_MI_MODULE_ID_VIF = 6,
     E_MI_MODULE_ID_VENC = 2,
-    E_MI_MODULE_ID_DISP = 17,
-    E_MI_MODULE_ID_ISP = 32,
+    E_MI_MODULE_ID_VIF = 6,
+    E_MI_MODULE_ID_DISP = 15,
+    E_MI_MODULE_ID_ISP = 33,
     E_MI_MODULE_ID_SCL = 34,
+};
+
+enum MI_Constants_e : uint32_t {
+    E_MI_SYS_PIXEL_FRAME_YUV_SEMIPLANAR_420 = 11,
+    E_MI_SYS_PIXEL_FRAME_RGB_BAYER_BASE = 20,
+    E_MI_SYS_PIXEL_BAYERID_MAX = 12,
+    E_MI_SYS_COMPRESS_MODE_NONE = 0,
+    E_MI_SYS_ROTATE_NONE = 0,
+    E_MI_SYS_BIND_TYPE_FRAME_BASE = 1,
+    E_MI_SYS_BIND_TYPE_REALTIME = 4,
+
+    E_MI_VIF_MODE_MIPI = 4,
+    E_MI_VIF_WORK_MODE_1MULTIPLEX = 0,
+    E_MI_VIF_HDR_TYPE_OFF = 0,
+    E_MI_VIF_CLK_EDGE_DOUBLE = 2,
+    E_MI_VIF_FRAMERATE_FULL = 0,
+
+    E_MI_DISP_INTF_HDMI = 5,
+    E_MI_DISP_OUTPUT_1080P60 = 16,
+    E_MI_DISP_SYNC_MODE_FREE_RUN = 2,
+
+    E_MI_HDMI_ID_0 = 0,
+    E_MI_HDMI_TIMING_1080_60P = 9,
+    E_MI_HDMI_OUTPUT_MODE_HDMI = 0,
+    E_MI_HDMI_COLOR_TYPE_YCBCR444 = 2,
+    E_MI_HDMI_DEEP_COLOR_24BIT = 0,
+
+    SS_AE_MODE_A = 0,
+    SS_AE_MODE_M = 4,
+    SS_AE_FLICKER_TYPE_60HZ = 1,
+    SS_AE_FLICKER_TYPE_50HZ = 2,
+
+    MI_IQ_USER_KEY = 0x4d2,
 };
 
 struct MI_SYS_Version_t {
@@ -134,6 +167,37 @@ struct MI_ISP_OutPortParam_t {
     uint32_t ePixelFormat;
 };
 
+struct MI_ISP_AE_EV_COMP_TYPE_t {
+    int32_t s32EV;
+    uint32_t u32Grad;
+};
+
+struct MI_ISP_IQ_BRIGHTNESS_TYPE_t {
+    uint32_t bEnable;
+    uint32_t eOpType;
+    uint8_t stAuto[64];
+    uint32_t u32Lev;
+};
+
+struct MI_ISP_IQ_CONTRAST_TYPE_t {
+    uint32_t bEnable;
+    uint32_t eOpType;
+    uint8_t stAuto[64];
+    uint32_t u32Lev;
+};
+
+struct MI_ISP_IQ_SATURATION_TYPE_t {
+    uint32_t bEnable;
+    uint32_t eOpType;
+    uint8_t stAuto[384];
+    uint8_t u8SatAllStr;
+    uint8_t _manual_rest[23];
+};
+
+struct MI_ISP_IQ_COLORTOGRAY_TYPE_t {
+    uint32_t bEnable;
+};
+
 struct MI_SCL_DevAttr_t {
     uint32_t u32NeedUseHWOutPortMask;
 };
@@ -154,6 +218,67 @@ struct MI_SCL_OutPortParam_t {
     uint8_t _pad[2];
     uint32_t ePixelFormat;
     uint32_t eCompressMode;
+};
+
+struct MI_DISP_VidWinRect_t {
+    uint16_t u16X;
+    uint16_t u16Y;
+    uint16_t u16Width;
+    uint16_t u16Height;
+};
+
+struct MI_DISP_VideoLayerSize_t {
+    uint16_t u16Width;
+    uint16_t _pad0;
+    uint16_t u16Height;
+    uint16_t _pad1;
+};
+
+struct MI_DISP_PubAttr_t {
+    uint32_t u32BgColor;
+    uint32_t eIntfType;
+    uint32_t eIntfSync;
+    uint8_t _pad[40];
+};
+
+struct MI_DISP_VideoLayerAttr_t {
+    MI_DISP_VidWinRect_t stVidLayerDispWin;
+    MI_DISP_VideoLayerSize_t stVidLayerSize;
+    uint32_t ePixFormat;
+};
+
+struct MI_DISP_InputPortAttr_t {
+    MI_DISP_VidWinRect_t stDispWin;
+    uint16_t u16SrcWidth;
+    uint16_t u16SrcHeight;
+};
+
+struct MI_HDMI_InitParam_t {
+    void* pfnHdmiEventCallback;
+    void* pCallBackArgs;
+};
+
+struct MI_HDMI_VideoAttr_t {
+    uint8_t bEnableVideo;
+    uint8_t _p0[3];
+    uint32_t eTimingType;
+    uint32_t eOutputMode;
+    uint32_t eColorType;
+    uint32_t _p1;
+    uint32_t eDeepColorMode;
+};
+
+struct MI_HDMI_AudioAttr_t {
+    uint8_t bEnableAudio;
+    uint8_t _pad[15];
+};
+
+struct MI_HDMI_Attr_t {
+    uint8_t bConnect;
+    uint8_t _p0[3];
+    MI_HDMI_VideoAttr_t stVideoAttr;
+    MI_HDMI_AudioAttr_t stAudioAttr;
+    uint8_t _p1[4];
 };
 
 // ABI layout verification (Mercury6 Tiramisu)
@@ -186,6 +311,13 @@ static_assert(offsetof(MI_ISP_ChnParam_t, bMirror) == 8, "MI_ISP_ChnParam_t.bMir
 static_assert(offsetof(MI_ISP_ChnParam_t, bFlip) == 9, "MI_ISP_ChnParam_t.bFlip");
 static_assert(offsetof(MI_ISP_ChnParam_t, eRot) == 0x0c, "MI_ISP_ChnParam_t.eRot");
 static_assert(sizeof(MI_ISP_OutPortParam_t) == 0x0c, "MI_ISP_OutPortParam_t size");
+static_assert(sizeof(MI_ISP_AE_EV_COMP_TYPE_t) == 8, "MI_ISP_AE_EV_COMP_TYPE_t size");
+static_assert(sizeof(MI_ISP_IQ_BRIGHTNESS_TYPE_t) == 0x4c, "MI_ISP_IQ_BRIGHTNESS_TYPE_t size");
+static_assert(offsetof(MI_ISP_IQ_BRIGHTNESS_TYPE_t, u32Lev) == 0x48, "MI_ISP_IQ_BRIGHTNESS_TYPE_t.u32Lev");
+static_assert(sizeof(MI_ISP_IQ_CONTRAST_TYPE_t) == 0x4c, "MI_ISP_IQ_CONTRAST_TYPE_t size");
+static_assert(sizeof(MI_ISP_IQ_SATURATION_TYPE_t) == 0x1a0, "MI_ISP_IQ_SATURATION_TYPE_t size");
+static_assert(offsetof(MI_ISP_IQ_SATURATION_TYPE_t, u8SatAllStr) == 0x188, "MI_ISP_IQ_SATURATION_TYPE_t.u8SatAllStr");
+static_assert(sizeof(MI_ISP_IQ_COLORTOGRAY_TYPE_t) == 4, "MI_ISP_IQ_COLORTOGRAY_TYPE_t size");
 
 static_assert(sizeof(MI_SCL_DevAttr_t) == 4, "MI_SCL_DevAttr_t size");
 static_assert(sizeof(MI_SCL_ChannelAttr_t) == 4, "MI_SCL_ChannelAttr_t size");
@@ -195,6 +327,26 @@ static_assert(offsetof(MI_SCL_OutPortParam_t, bMirror) == 0x0c, "MI_SCL_OutPortP
 static_assert(offsetof(MI_SCL_OutPortParam_t, bFlip) == 0x0d, "MI_SCL_OutPortParam_t.bFlip");
 static_assert(offsetof(MI_SCL_OutPortParam_t, ePixelFormat) == 0x10, "MI_SCL_OutPortParam_t.ePixelFormat");
 static_assert(offsetof(MI_SCL_OutPortParam_t, eCompressMode) == 0x14, "MI_SCL_OutPortParam_t.eCompressMode");
+
+static_assert(sizeof(MI_DISP_VidWinRect_t) == 8, "MI_DISP_VidWinRect_t size");
+static_assert(sizeof(MI_DISP_VideoLayerSize_t) == 8, "MI_DISP_VideoLayerSize_t size");
+static_assert(offsetof(MI_DISP_VideoLayerSize_t, u16Height) == 4, "MI_DISP_VideoLayerSize_t.u16Height");
+static_assert(sizeof(MI_DISP_PubAttr_t) == 0x34, "MI_DISP_PubAttr_t size");
+static_assert(sizeof(MI_DISP_VideoLayerAttr_t) == 0x14, "MI_DISP_VideoLayerAttr_t size");
+static_assert(offsetof(MI_DISP_VideoLayerAttr_t, ePixFormat) == 0x10, "MI_DISP_VideoLayerAttr_t.ePixFormat");
+static_assert(sizeof(MI_DISP_InputPortAttr_t) == 0x0c, "MI_DISP_InputPortAttr_t size");
+static_assert(offsetof(MI_DISP_InputPortAttr_t, u16SrcWidth) == 8, "MI_DISP_InputPortAttr_t.u16SrcWidth");
+static_assert(offsetof(MI_DISP_InputPortAttr_t, u16SrcHeight) == 0x0a, "MI_DISP_InputPortAttr_t.u16SrcHeight");
+
+#if defined(__arm__)
+static_assert(sizeof(MI_HDMI_InitParam_t) == 8, "MI_HDMI_InitParam_t size");
+#endif
+static_assert(sizeof(MI_HDMI_VideoAttr_t) == 0x18, "MI_HDMI_VideoAttr_t size");
+static_assert(offsetof(MI_HDMI_VideoAttr_t, eDeepColorMode) == 0x14, "MI_HDMI_VideoAttr_t.eDeepColorMode");
+static_assert(sizeof(MI_HDMI_AudioAttr_t) == 0x10, "MI_HDMI_AudioAttr_t size");
+static_assert(sizeof(MI_HDMI_Attr_t) == 0x30, "MI_HDMI_Attr_t size");
+static_assert(offsetof(MI_HDMI_Attr_t, stVideoAttr) == 4, "MI_HDMI_Attr_t.stVideoAttr");
+static_assert(offsetof(MI_HDMI_Attr_t, stAudioAttr) == 0x1c, "MI_HDMI_Attr_t.stAudioAttr");
 
 extern "C" {
 // MI_SYS
@@ -222,43 +374,74 @@ using Fn_MI_SNR_SetFps = MI_S32 (*)(MI_SNR_PADID ePADId, MI_U32 u32Fps);
 
 // MI_VIF
 using Fn_MI_VIF_CreateDevGroup = MI_S32 (*)(MI_VIF_GROUP GroupId, MI_VIF_GroupAttr_t* pstGroupAttr);
+using Fn_MI_VIF_DestroyDevGroup = MI_S32 (*)(MI_VIF_GROUP GroupId);
 using Fn_MI_VIF_SetDevAttr = MI_S32 (*)(MI_VIF_DEV DevId, MI_VIF_DevAttr_t* pstDevAttr);
 using Fn_MI_VIF_EnableDev = MI_S32 (*)(MI_VIF_DEV DevId);
+using Fn_MI_VIF_DisableDev = MI_S32 (*)(MI_VIF_DEV DevId);
 using Fn_MI_VIF_SetOutputPortAttr = MI_S32 (*)(MI_VIF_DEV DevId, MI_VIF_PORT PortId, MI_VIF_OutputPortAttr_t* pstAttr);
 using Fn_MI_VIF_EnableOutputPort = MI_S32 (*)(MI_VIF_DEV DevId, MI_VIF_PORT PortId);
+using Fn_MI_VIF_DisableOutputPort = MI_S32 (*)(MI_VIF_DEV DevId, MI_VIF_PORT PortId);
 
 // MI_ISP
 using Fn_MI_ISP_CreateDevice = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_DevAttr_t* pstDevAttr);
+using Fn_MI_ISP_DestoryDevice = MI_S32 (*)(MI_ISP_DEV DevId);
 using Fn_MI_ISP_CreateChannel = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, MI_ISP_ChannelAttr_t* pstAttr);
+using Fn_MI_ISP_DestroyChannel = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId);
 using Fn_MI_ISP_SetChnParam = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, MI_ISP_ChnParam_t* pstParam);
 using Fn_MI_ISP_StartChannel = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId);
+using Fn_MI_ISP_StopChannel = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId);
 using Fn_MI_ISP_SetOutputPortParam = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, MI_ISP_PORT PortId, MI_ISP_OutPortParam_t* pstParam);
 using Fn_MI_ISP_EnableOutputPort = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, MI_ISP_PORT PortId);
+using Fn_MI_ISP_DisableOutputPort = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, MI_ISP_PORT PortId);
 using Fn_MI_ISP_API_CmdLoadBinFile = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, char* filepath, MI_U32 user_key);
+
+// MI_ISP AE / IQ
+using Fn_MI_ISP_AE_SetEVComp = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, MI_ISP_AE_EV_COMP_TYPE_t* pstEv);
+using Fn_MI_ISP_AE_SetExpoMode = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, uint32_t* peExpoMode);
+using Fn_MI_ISP_AE_SetFlicker = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, uint32_t* peFlicker);
+using Fn_MI_ISP_IQ_GetBrightness = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, MI_ISP_IQ_BRIGHTNESS_TYPE_t* pstAttr);
+using Fn_MI_ISP_IQ_SetBrightness = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, MI_ISP_IQ_BRIGHTNESS_TYPE_t* pstAttr);
+using Fn_MI_ISP_IQ_GetContrast = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, MI_ISP_IQ_CONTRAST_TYPE_t* pstAttr);
+using Fn_MI_ISP_IQ_SetContrast = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, MI_ISP_IQ_CONTRAST_TYPE_t* pstAttr);
+using Fn_MI_ISP_IQ_GetSaturation = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, MI_ISP_IQ_SATURATION_TYPE_t* pstAttr);
+using Fn_MI_ISP_IQ_SetSaturation = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, MI_ISP_IQ_SATURATION_TYPE_t* pstAttr);
+using Fn_MI_ISP_IQ_SetColorToGray = MI_S32 (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, MI_ISP_IQ_COLORTOGRAY_TYPE_t* pstAttr);
 
 // MI_SCL
 using Fn_MI_SCL_CreateDevice = MI_S32 (*)(MI_SCL_DEV DevId, MI_SCL_DevAttr_t* pstDevAttr);
+using Fn_MI_SCL_DestroyDevice = MI_S32 (*)(MI_SCL_DEV DevId);
 using Fn_MI_SCL_CreateChannel = MI_S32 (*)(MI_SCL_DEV DevId, MI_SCL_CHANNEL ChnId, MI_SCL_ChannelAttr_t* pstAttr);
+using Fn_MI_SCL_DestroyChannel = MI_S32 (*)(MI_SCL_DEV DevId, MI_SCL_CHANNEL ChnId);
 using Fn_MI_SCL_SetChnParam = MI_S32 (*)(MI_SCL_DEV DevId, MI_SCL_CHANNEL ChnId, MI_SCL_ChnParam_t* pstParam);
 using Fn_MI_SCL_StartChannel = MI_S32 (*)(MI_SCL_DEV DevId, MI_SCL_CHANNEL ChnId);
+using Fn_MI_SCL_StopChannel = MI_S32 (*)(MI_SCL_DEV DevId, MI_SCL_CHANNEL ChnId);
 using Fn_MI_SCL_SetOutputPortParam = MI_S32 (*)(MI_SCL_DEV DevId, MI_SCL_CHANNEL ChnId, MI_SCL_PORT PortId, MI_SCL_OutPortParam_t* pstParam);
 using Fn_MI_SCL_EnableOutputPort = MI_S32 (*)(MI_SCL_DEV DevId, MI_SCL_CHANNEL ChnId, MI_SCL_PORT PortId);
+using Fn_MI_SCL_DisableOutputPort = MI_S32 (*)(MI_SCL_DEV DevId, MI_SCL_CHANNEL ChnId, MI_SCL_PORT PortId);
 
 // MI_DISP
 using Fn_MI_DISP_InitDev = MI_S32 (*)(void* pstInitParam);
-using Fn_MI_DISP_SetPubAttr = MI_S32 (*)(MI_DISP_DEV DispDev, void* pstPubAttr);
+using Fn_MI_DISP_SetPubAttr = MI_S32 (*)(MI_DISP_DEV DispDev, MI_DISP_PubAttr_t* pstPubAttr);
 using Fn_MI_DISP_Enable = MI_S32 (*)(MI_DISP_DEV DispDev);
+using Fn_MI_DISP_Disable = MI_S32 (*)(MI_DISP_DEV DispDev);
 using Fn_MI_DISP_BindVideoLayer = MI_S32 (*)(MI_DISP_LAYER DispLayer, MI_DISP_DEV DispDev);
-using Fn_MI_DISP_SetVideoLayerAttr = MI_S32 (*)(MI_DISP_LAYER DispLayer, void* pstLayerAttr);
+using Fn_MI_DISP_UnBindVideoLayer = MI_S32 (*)(MI_DISP_LAYER DispLayer, MI_DISP_DEV DispDev);
+using Fn_MI_DISP_SetVideoLayerAttr = MI_S32 (*)(MI_DISP_LAYER DispLayer, MI_DISP_VideoLayerAttr_t* pstLayerAttr);
 using Fn_MI_DISP_EnableVideoLayer = MI_S32 (*)(MI_DISP_LAYER DispLayer);
-using Fn_MI_DISP_SetInputPortAttr = MI_S32 (*)(MI_DISP_LAYER DispLayer, MI_DISP_INPUTPORT PortId, void* pstPortAttr);
+using Fn_MI_DISP_DisableVideoLayer = MI_S32 (*)(MI_DISP_LAYER DispLayer);
+using Fn_MI_DISP_SetInputPortAttr = MI_S32 (*)(MI_DISP_LAYER DispLayer, MI_DISP_INPUTPORT PortId, MI_DISP_InputPortAttr_t* pstPortAttr);
 using Fn_MI_DISP_EnableInputPort = MI_S32 (*)(MI_DISP_LAYER DispLayer, MI_DISP_INPUTPORT PortId);
+using Fn_MI_DISP_DisableInputPort = MI_S32 (*)(MI_DISP_LAYER DispLayer, MI_DISP_INPUTPORT PortId);
+using Fn_MI_DISP_SetInputPortSyncMode = MI_S32 (*)(MI_DISP_LAYER DispLayer, MI_DISP_INPUTPORT PortId, uint32_t eMode);
 
 // MI_HDMI
-using Fn_MI_HDMI_Init = MI_S32 (*)(void* pstInitParam);
+using Fn_MI_HDMI_Init = MI_S32 (*)(MI_HDMI_InitParam_t* pstInitParam);
 using Fn_MI_HDMI_Open = MI_S32 (*)(MI_HDMI_DeviceId_e eHdmi);
-using Fn_MI_HDMI_SetAttr = MI_S32 (*)(MI_HDMI_DeviceId_e eHdmi, void* pstAttr);
+using Fn_MI_HDMI_Close = MI_S32 (*)(MI_HDMI_DeviceId_e eHdmi);
+using Fn_MI_HDMI_GetAttr = MI_S32 (*)(MI_HDMI_DeviceId_e eHdmi, MI_HDMI_Attr_t* pstAttr);
+using Fn_MI_HDMI_SetAttr = MI_S32 (*)(MI_HDMI_DeviceId_e eHdmi, MI_HDMI_Attr_t* pstAttr);
 using Fn_MI_HDMI_Start = MI_S32 (*)(MI_HDMI_DeviceId_e eHdmi);
+using Fn_MI_HDMI_Stop = MI_S32 (*)(MI_HDMI_DeviceId_e eHdmi);
 
 // MI_VENC
 using Fn_MI_VENC_CreateDev = MI_S32 (*)(MI_VENC_DEV VeDev, void* pstInitParam);
@@ -268,5 +451,8 @@ using Fn_MI_VENC_GetStream = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_CHN VeChn, vo
 using Fn_MI_VENC_ReleaseStream = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_CHN VeChn, void* pstStream);
 
 // CUS3A
+using Fn_CUS3A_Init = int (*)(void);
+using Fn_CUS3A_Release = int (*)(void);
 using Fn_CUS3A_RegInterfaceEX = int (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, int eType, void* pIspAdapter);
+using Fn_CUS3A_GetAlgoStatus = void (*)(MI_ISP_DEV DevId, MI_ISP_CHANNEL ChnId, uint32_t* status);
 }

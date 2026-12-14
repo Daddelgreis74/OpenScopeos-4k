@@ -25,6 +25,7 @@ target_compile_options(yizhan_flash PRIVATE -Wall -Wextra -O2)
 
 add_executable(yizhan_engine
     src/engine_main.cpp
+    src/engine_pipeline.cpp
 )
 target_include_directories(yizhan_engine PRIVATE include)
 target_compile_options(yizhan_engine PRIVATE -Wall -Wextra -O2)
