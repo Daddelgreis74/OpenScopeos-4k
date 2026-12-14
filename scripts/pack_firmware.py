@@ -97,20 +97,26 @@ else
 \tfi
 \tnvconf set 0 Camera.Menu.Language German 2>/dev/null
 
-\tinsmod /customer/modules/4.9.227/cfg80211.ko
-\tinsmod /customer/modules/4.9.227/videobuf2-core.ko
-\tinsmod /customer/modules/4.9.227/videobuf2-v4l2.ko
-\tinsmod /customer/modules/4.9.227/videobuf2-memops.ko
-\tinsmod /customer/modules/4.9.227/videobuf2-vmalloc.ko
-\tinsmod /customer/modules/4.9.227/udc-core.ko
-\tinsmod /customer/modules/4.9.227/libcomposite.ko
-\tinsmod /customer/modules/4.9.227/usb_f_uvc.ko
-\tinsmod /customer/modules/4.9.227/udc-msb250x.ko
-\tinsmod /customer/modules/4.9.227/g_webcam.ko streaming_maxpacket=3072 uac_function_enable=0
+\tif ls /sys/bus/usb/devices/1-* /sys/bus/usb/devices/2-* 2>/dev/null | grep -vq ':'; then
+\t\techo "[YIZHAN] USB-Host-Geraet erkannt (Maus/Tastatur) -> ueberspringe UDC/Webcam"
+\t\tENGINE_ARGS="--no-uvc"
+\telse
+\t\tinsmod /customer/modules/4.9.227/cfg80211.ko
+\t\tinsmod /customer/modules/4.9.227/videobuf2-core.ko
+\t\tinsmod /customer/modules/4.9.227/videobuf2-v4l2.ko
+\t\tinsmod /customer/modules/4.9.227/videobuf2-memops.ko
+\t\tinsmod /customer/modules/4.9.227/videobuf2-vmalloc.ko
+\t\tinsmod /customer/modules/4.9.227/udc-core.ko
+\t\tinsmod /customer/modules/4.9.227/libcomposite.ko
+\t\tinsmod /customer/modules/4.9.227/usb_f_uvc.ko
+\t\tinsmod /customer/modules/4.9.227/udc-msb250x.ko
+\t\tinsmod /customer/modules/4.9.227/g_webcam.ko streaming_maxpacket=3072 uac_function_enable=0
+\t\tENGINE_ARGS=""
+\tfi
 
 \tmkdir -p /mnt/mmc/DCIM 2>/dev/null
 \tif [ -x /bootconfig/bin/yizhan_engine ]; then
-\t\tLD_LIBRARY_PATH=/lib:/customer/UI/lib:/customer/wifi/lib /bootconfig/bin/yizhan_engine </dev/null >/tmp/yizhan_engine.log 2>&1 &
+\t\tLD_LIBRARY_PATH=/lib:/customer/UI/lib:/customer/wifi/lib /bootconfig/bin/yizhan_engine $ENGINE_ARGS </dev/null >/tmp/yizhan_engine.log 2>&1 &
 \tfi
 fi
 """

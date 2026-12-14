@@ -8,6 +8,7 @@
 #include <fcntl.h>
 #include <linux/usb/ch9.h>
 #include <linux/usbdevice_fs.h>
+#include <memory>
 #include <poll.h>
 #include <string>
 #include <sys/ioctl.h>
@@ -164,8 +165,9 @@ bool UsbHidHost::poll_event(HidEvent& out) {
 }
 
 void UsbHidHost::worker_loop() {
-    std::vector<HidDevice> devices;
+    std::vector<std::unique_ptr<HidDevice>> devices;
     int scan_tick = 30; // scan immediately on startup
+    int mouse_log_cnt = 0;
 
     while (running_.load()) {
         if (++scan_tick >= 30) {
@@ -191,20 +193,21 @@ void UsbHidHost::worker_loop() {
 
                         std::vector<HidDevice> found;
                         if (!parse_hid_interfaces(desc, rlen, found, dev_path)) continue;
-                        for (auto& cand : found) {
+                        for (const auto& cand : found) {
                             bool already = false;
                             for (const auto& ex : devices) {
-                                if (ex.path == cand.path && ex.iface == cand.iface) {
+                                if (ex->path == cand.path && ex->iface == cand.iface) {
                                     already = true;
                                     break;
                                 }
                             }
                             if (already) continue;
-                            if (setup_hid_device(cand)) {
-                                std::printf("[HID] Attached USB %s on %s iface=%d ep=0x%02x\n",
-                                            cand.is_mouse ? "Mouse" : "Keyboard",
-                                            cand.path.c_str(), cand.iface, cand.ep_in);
-                                devices.push_back(cand);
+                            std::unique_ptr<HidDevice> dev(new HidDevice(cand));
+                            if (setup_hid_device(*dev)) {
+                                std::printf("[HID] Attached USB %s on %s iface=%d ep=0x%02x (mps=%u)\n",
+                                            dev->is_mouse ? "Mouse" : "Keyboard",
+                                            dev->path.c_str(), dev->iface, dev->ep_in, dev->max_pkt);
+                                devices.push_back(std::move(dev));
                             }
                         }
                     }
@@ -215,8 +218,8 @@ void UsbHidHost::worker_loop() {
 
             int mc = 0, kc = 0;
             for (const auto& d : devices) {
-                if (d.is_mouse) mc++;
-                if (d.is_kbd) kc++;
+                if (d->is_mouse) mc++;
+                if (d->is_kbd) kc++;
             }
             mouse_count_.store(mc);
             kbd_count_.store(kc);
@@ -229,7 +232,7 @@ void UsbHidHost::worker_loop() {
 
         std::vector<pollfd> pfds(devices.size());
         for (size_t i = 0; i < devices.size(); ++i) {
-            pfds[i].fd = devices[i].fd;
+            pfds[i].fd = devices[i]->fd;
             pfds[i].events = POLLOUT;
             pfds[i].revents = 0;
         }
@@ -239,7 +242,7 @@ void UsbHidHost::worker_loop() {
 
         bool removed = false;
         for (size_t i = 0; i < devices.size(); ++i) {
-            HidDevice& d = devices[i];
+            HidDevice& d = *devices[i];
             if (pfds[i].revents & (POLLERR | POLLHUP | POLLNVAL)) {
                 std::printf("[HID] Detached %s iface=%d\n", d.path.c_str(), d.iface);
                 close_hid_device(d);
@@ -258,6 +261,10 @@ void UsbHidHost::worker_loop() {
                         int dx = static_cast<int8_t>(d.buf[1]);
                         int dy = static_cast<int8_t>(d.buf[2]);
                         int wheel = (n >= 4) ? static_cast<int8_t>(d.buf[3]) : 0;
+                        if (mouse_log_cnt < 3) {
+                            mouse_log_cnt++;
+                            std::printf("[HID] Mouse report len=%d btn=0x%02x dx=%d dy=%d wh=%d\n", n, btn, dx, dy, wheel);
+                        }
                         if (dx != 0 || dy != 0) {
                             HidEvent ev;
                             ev.type = HidEventType::MouseMove;
@@ -292,6 +299,7 @@ void UsbHidHost::worker_loop() {
                                 }
                             }
                             if (!was_down) {
+                                std::printf("[HID] KeyDown usage=0x%02x mods=0x%02x\n", code, mods);
                                 HidEvent ev;
                                 ev.type = HidEventType::KeyDown;
                                 ev.key = code;
@@ -325,17 +333,17 @@ void UsbHidHost::worker_loop() {
 
         if (removed) {
             devices.erase(std::remove_if(devices.begin(), devices.end(),
-                                         [](const HidDevice& d) { return d.fd < 0; }),
+                                         [](const std::unique_ptr<HidDevice>& d) { return d->fd < 0; }),
                           devices.end());
             int mc = 0, kc = 0;
             for (const auto& d : devices) {
-                if (d.is_mouse) mc++;
-                if (d.is_kbd) kc++;
+                if (d->is_mouse) mc++;
+                if (d->is_kbd) kc++;
             }
             mouse_count_.store(mc);
             kbd_count_.store(kc);
         }
     }
 
-    for (auto& d : devices) close_hid_device(d);
+    for (auto& d : devices) close_hid_device(*d);
 }

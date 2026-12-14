@@ -19,9 +19,14 @@ fi
 # 2. Sprache in nvconf auf Deutsch setzen
 nvconf set 0 Camera.Menu.Language German 2>/dev/null
 
-# 3. USB-Modus waehlen: Existiert /mnt/mmc/custom/devmode -> USB-Netzwerk (RNDIS),
-#    sonst normaler USB-UVC-Webcam-Modus.
-if [ -f /mnt/mmc/custom/devmode ]; then
+# 3. USB-Modus waehlen:
+#    - hostmode: Reiner USB-Host-Modus (kein UDC/Webcam) fuer Maus & Tastatur
+#    - devmode:  USB-RNDIS Netzwerk (192.168.10.1)
+#    - sonst:    normaler USB-UVC-Webcam-Modus
+if [ -f /mnt/mmc/custom/hostmode ]; then
+	echo "[CUSTOM] HOSTMODE aktiv: Reiner USB-Host-Modus (kein UDC/Webcam) fuer Maus & Tastatur..."
+	(sleep 6; echo "=== /dev/bus/usb ==="; ls -la /dev/bus/usb/* 2>/dev/null; echo "=== /sys/bus/usb/devices ==="; ls -la /sys/bus/usb/devices/ 2>/dev/null; echo "=== DMESG ==="; dmesg | tail -n 60) > /mnt/mmc/custom/usb_host_test.log 2>&1 &
+elif [ -f /mnt/mmc/custom/devmode ]; then
 	echo "[CUSTOM] DEVMODE aktiv: Lade USB-RNDIS Netzwerk via ConfigFS (192.168.10.1)..."
 	passwd -d root 2>/dev/null
 	insmod /customer/modules/4.9.227/udc-core.ko
@@ -87,7 +92,9 @@ if [ -f /mnt/mmc/custom/native_engine ] && [ -f /mnt/mmc/custom/yizhan_engine ];
 	echo "[CUSTOM] NATIVE ENGINE aktiv (ohne cardv)!"
 	LD_LIBRARY_PATH=/lib:/customer/UI/lib:/customer/wifi/lib /mnt/mmc/custom/yizhan_engine --probe > /mnt/mmc/custom/yizhan_probe.log 2>&1
 	echo "[CUSTOM] Starte yizhan_engine live..."
-	LD_LIBRARY_PATH=/lib:/customer/UI/lib:/customer/wifi/lib /mnt/mmc/custom/yizhan_engine </dev/null >/mnt/mmc/custom/yizhan_engine.log 2>&1 &
+	EXTRA_ARGS=""
+	[ -f /mnt/mmc/custom/hostmode ] && EXTRA_ARGS="--no-uvc"
+	LD_LIBRARY_PATH=/lib:/customer/UI/lib:/customer/wifi/lib /mnt/mmc/custom/yizhan_engine $EXTRA_ARGS </dev/null >/mnt/mmc/custom/yizhan_engine.log 2>&1 &
 	(sleep 4; dmesg | tail -n 50 > /mnt/mmc/custom/dmesg.log) &
 	exit 0
 fi
