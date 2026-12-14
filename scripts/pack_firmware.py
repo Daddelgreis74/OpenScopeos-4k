@@ -97,7 +97,7 @@ else
 \tfi
 \tnvconf set 0 Camera.Menu.Language German 2>/dev/null
 
-\tif ls /sys/bus/usb/devices/1-* /sys/bus/usb/devices/2-* 2>/dev/null | grep -vq ':'; then
+\tif ls /dev/bus/usb/*/* 2>/dev/null | grep -vq '/001$'; then
 \t\techo "[YIZHAN] USB-Host-Geraet erkannt (Maus/Tastatur) -> ueberspringe UDC/Webcam"
 \t\tENGINE_ARGS="--no-uvc"
 \telse
