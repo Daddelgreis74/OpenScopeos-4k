@@ -1,5 +1,32 @@
 # Changelog
 
+## v2.0.0 – Native Open-Source Camera Engine (`yizhan_engine`) (2026-12-14)
+
+### Highlights
+- **100 % eigenständige Kamera-Engine (`yizhan_engine`, komplett ohne `cardv`):**
+  - Direkte Hardware-Anbindung an das SigmaStar Mercury6 MI SDK (`MI_SNR → MI_VIF → MI_ISP + CUS3A → MI_SCL → MI_DISP → MI_HDMI 1080p60`).
+  - Läuft vollständig eigenständig aus dem internen SPI-NOR-Flash (keine dauerhafte SD-Karte nötig; Einstellungen persistent in `/customer/yizhan_app.cfg`).
+  - Automatische MIPI-Sensor-Erkennung: **GalaxyCore GC8613 (3840×2160 4K)** + `/bootconfig/iqfile/isp_api_8613.bin` (inkl. Fallback für `imx317`, `OS08A10`, `imx415`).
+- **Exakt kalibrierte 6 Gehäusetasten & 13 IR-Tasten:**
+  - `☰` Menü | `▲ / 🔍+` Zoom + | `❄` Natives **Standbild** (`MI_DISP_PauseInputPort`) | `◀ / 🎥` 4K-Video | `▼ / 🔍−` Zoom − | `OK / 📷 / ▶` 4K-Foto.
+- **USB-Maus (inkl. Scrollrad) & USB-Tastatur über Userspace-HID (`usbfs`):**
+  - Eigener USB-HID-Treiber direkt über `/dev/bus/usb/` (ohne `usbhid.ko` im Kernel), inkl. HID-Report-Deskriptor-Parser für Scrollräder.
+  - Automatische Umschaltung beim Booten zwischen **USB-Host-Modus** (Maus/Tastatur am Hub) und **USB-UVC 4K Webcam-Modus** (am PC).
+  - Klickbare HDMI-Toolbar (`Menü`, `Foto`, `Video`, `Standbild`, `Messen`, `Zoom -/+`, `Raster`, `Hilfe`), **2-Punkt-Messwerkzeug** (`mm` / `µm`, bis zu 8 Linien) und **`F1` / `[Hilfe]`**-Tastatur-Overlay.
+- **Natives 4K-Recording & USB-UVC:**
+  - 4K-JPEG-Fotos (`MI_VENC_DEV_JPEG`) & 4K-H.264-Videos (`MI_VENC_DEV_H26X`) auf `/mnt/mmc/DCIM/`.
+  - Nativer V4L2-USB-UVC-MJPEG-Streamer (`/dev/video0`) bis `3840×2160` für **YIZHAN 4K Studio `v2.0.0`**.
+
+---
+
+## v1.1.0 – YIZHAN 4K Studio Windows App & Stabilitäts-Update (2026-12-13)
+
+### Highlights
+- **YIZHAN 4K Studio (Windows Desktop App):** GPU-beschleunigtes Zero-Copy-Livebild (`4K`/`2K`/`1080p`/`720p`/`480p`), Zoom, Rotation, Farben/Kontrast/Schärfe, S/W & Negativ, 3D-Icon, Windows-Installer + Portable EXE und direkter GitHub-Auto-Updater.
+- **Firmware-Fixes:** Fehlerhaften `HDR-Modus` (HDMI-Freeze) entfernt, `Spiegeln H` (`Mirror`) & `Spiegeln V` (`Flip`) behoben, automatisches Cloud-Packaging über GitHub Actions.
+
+---
+
 ## v1.0.0 – Erstes vollständiges Release (2026-12-13)
 
 ### Highlights
