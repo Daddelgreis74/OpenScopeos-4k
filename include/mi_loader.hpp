@@ -100,10 +100,16 @@ public:
 
     // MI_VENC
     Fn_MI_VENC_CreateDev venc_create_dev = nullptr;
+    Fn_MI_VENC_DestroyDev venc_destroy_dev = nullptr;
     Fn_MI_VENC_CreateChn venc_create_chn = nullptr;
+    Fn_MI_VENC_DestroyChn venc_destroy_chn = nullptr;
+    Fn_MI_VENC_SetInputSourceConfig venc_set_input_cfg = nullptr;
     Fn_MI_VENC_StartRecvPic venc_start_recv = nullptr;
+    Fn_MI_VENC_StopRecvPic venc_stop_recv = nullptr;
+    Fn_MI_VENC_Query venc_query = nullptr;
     Fn_MI_VENC_GetStream venc_get_stream = nullptr;
     Fn_MI_VENC_ReleaseStream venc_release_stream = nullptr;
+    Fn_MI_VENC_RequestIdr venc_request_idr = nullptr;
 
     // CUS3A
     Fn_CUS3A_Init cus3a_init = nullptr;
@@ -221,10 +227,16 @@ public:
         resolve(hdmi_stop, "MI_HDMI_Stop", verbose);
 
         resolve(venc_create_dev, "MI_VENC_CreateDev", verbose);
+        resolve(venc_destroy_dev, "MI_VENC_DestroyDev", false);
         resolve(venc_create_chn, "MI_VENC_CreateChn", verbose);
+        resolve(venc_destroy_chn, "MI_VENC_DestroyChn", verbose);
+        resolve(venc_set_input_cfg, "MI_VENC_SetInputSourceConfig", verbose);
         resolve(venc_start_recv, "MI_VENC_StartRecvPic", verbose);
+        resolve(venc_stop_recv, "MI_VENC_StopRecvPic", verbose);
+        resolve(venc_query, "MI_VENC_Query", verbose);
         resolve(venc_get_stream, "MI_VENC_GetStream", verbose);
         resolve(venc_release_stream, "MI_VENC_ReleaseStream", verbose);
+        resolve(venc_request_idr, "MI_VENC_RequestIdr", false);
 
         resolve(cus3a_init, "CUS3A_Init", false);
         resolve(cus3a_release, "CUS3A_Release", false);

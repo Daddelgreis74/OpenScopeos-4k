@@ -1,5 +1,6 @@
 #include "camera_ctrl.hpp"
 #include "engine_pipeline.hpp"
+#include "engine_recorder.hpp"
 #include "fb.hpp"
 #include "keymap.h"
 
@@ -67,7 +68,7 @@ static void apply_direct_setting(const MenuItem& item, NativePipeline& pipe, con
 }
 
 static void render_ui(Framebuffer& fb, const CameraSettings& cfg, bool menu_open, int menu_idx,
-                      const std::vector<MenuItem>& items, const char* toast) {
+                      const std::vector<MenuItem>& items, const char* toast, time_t rec_start) {
     fb.clear(0x00000000);
     int w = static_cast<int>(fb.width());
     int h = static_cast<int>(fb.height());
@@ -125,6 +126,13 @@ static void render_ui(Framebuffer& fb, const CameraSettings& cfg, bool menu_open
                       cfg.calib_profile + 1,
                       kGridNames[cfg.grid_mode % 4]);
         fb.draw_text(42, 38, top, 2, 0xFFFFFFFF);
+        if (cfg.recording) {
+            int sec = static_cast<int>(std::time(nullptr) - rec_start);
+            char rbuf[48];
+            std::snprintf(rbuf, sizeof(rbuf), "REC %02d:%02d", sec / 60, sec % 60);
+            fb.fill_rect(w - 250, 28, 200, 40, 0xE0C81D25);
+            fb.draw_text(w - 234, 38, rbuf, 2, 0xFFFFFFFF);
+        }
     }
 
     if (menu_open) {
@@ -207,6 +215,7 @@ static int run_live(int res_idx, int duration_sec) {
         std::printf("ERROR: NativePipeline failed to start\n");
         return 1;
     }
+    NativeRecorder recorder;
 
     CameraSettings cfg;
     cfg.load();
@@ -251,12 +260,13 @@ static int run_live(int res_idx, int duration_sec) {
 
     bool menu_open = false;
     int menu_idx = 0;
+    time_t rec_start = 0;
     char toast[96] = "Native Engine aktiv (ohne cardv)";
     time_t start_time = std::time(nullptr);
     time_t toast_until = start_time + 3;
     time_t last_sec = start_time;
 
-    if (fb_ok) render_ui(fb, cfg, menu_open, menu_idx, menu_items, toast);
+    if (fb_ok) render_ui(fb, cfg, menu_open, menu_idx, menu_items, toast, rec_start);
 
     while (g_running) {
         time_t now = std::time(nullptr);
@@ -265,8 +275,8 @@ static int run_live(int res_idx, int duration_sec) {
         bool dirty = false;
         if (now != last_sec) {
             last_sec = now;
-            if (toast[0] != '\0' && now >= toast_until) {
-                toast[0] = '\0';
+            if (cfg.recording || (toast[0] != '\0' && now >= toast_until)) {
+                if (now >= toast_until) toast[0] = '\0';
                 dirty = true;
             }
         }
@@ -325,6 +335,28 @@ static int run_live(int res_idx, int duration_sec) {
                                 cfg.save();
                                 std::snprintf(toast, sizeof(toast), "Raster: %s", kGridNames[cfg.grid_mode]);
                                 break;
+                            case Action::Photo: {
+                                std::string path;
+                                bool ok = recorder.capture_photo(mi, pipe.cap_width(), pipe.cap_height(), "/mnt/mmc/DCIM", &path);
+                                std::snprintf(toast, sizeof(toast), ok ? "4K Foto gespeichert" : "Foto fehlgeschlagen");
+                                break;
+                            }
+                            case Action::Video:
+                                if (!recorder.is_recording()) {
+                                    std::string path;
+                                    if (recorder.start_recording(mi, pipe.cap_width(), pipe.cap_height(), 20000000, "/mnt/mmc/DCIM", &path)) {
+                                        cfg.recording = true;
+                                        rec_start = now;
+                                        std::snprintf(toast, sizeof(toast), "4K Aufnahme gestartet");
+                                    } else {
+                                        std::snprintf(toast, sizeof(toast), "Aufnahme-Fehler");
+                                    }
+                                } else {
+                                    recorder.stop_recording();
+                                    cfg.recording = false;
+                                    std::snprintf(toast, sizeof(toast), "Aufnahme gespeichert");
+                                }
+                                break;
                             case Action::ExposureAuto:
                                 cfg.ae_manual = 0;
                                 pipe.set_ae_manual(false);
@@ -363,9 +395,10 @@ static int run_live(int res_idx, int duration_sec) {
             }
         }
 
-        if (dirty && fb_ok) render_ui(fb, cfg, menu_open, menu_idx, menu_items, toast);
+        if (dirty && fb_ok) render_ui(fb, cfg, menu_open, menu_idx, menu_items, toast, rec_start);
     }
 
+    recorder.stop_recording();
     if (fb_ok) { fb.clear(0x00000000); fb.present(); }
     for (auto& d : devs) close(d.fd);
     pipe.stop();

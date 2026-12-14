@@ -69,6 +69,14 @@ enum MI_Constants_e : uint32_t {
     SS_AE_FLICKER_TYPE_60HZ = 1,
     SS_AE_FLICKER_TYPE_50HZ = 2,
 
+    E_MI_VENC_MODTYPE_H264E = 2,
+    E_MI_VENC_MODTYPE_JPEGE = 4,
+    E_MI_VENC_RC_MODE_H264CBR = 1,
+    E_MI_VENC_RC_MODE_MJPEGFIXQP = 7,
+    E_MI_VENC_INPUT_MODE_NORMAL_FRMBASE = 0,
+    MI_VENC_DEV_H26X = 0,
+    MI_VENC_DEV_JPEG = 8,
+
     MI_IQ_USER_KEY = 0x4d2,
 };
 
@@ -281,6 +289,102 @@ struct MI_HDMI_Attr_t {
     uint8_t _p1[4];
 };
 
+struct MI_VENC_InitParam_t {
+    uint32_t u32MaxWidth;
+    uint32_t u32MaxHeight;
+};
+
+struct MI_VENC_AttrH264_t {
+    uint32_t u32MaxPicWidth;
+    uint32_t u32MaxPicHeight;
+    uint32_t _r0;
+    uint32_t u32Profile;
+    uint8_t bByFrame;
+    uint8_t _pad[3];
+    uint32_t u32PicWidth;
+    uint32_t u32PicHeight;
+    uint32_t u32BFrameNum;
+    uint32_t _r1;
+};
+
+struct MI_VENC_AttrJpeg_t {
+    uint32_t u32MaxPicWidth;
+    uint32_t u32MaxPicHeight;
+    uint32_t u32BufSize;
+    uint8_t bByFrame;
+    uint8_t _pad[3];
+    uint32_t u32PicWidth;
+    uint32_t u32PicHeight;
+    uint32_t _r0[2];
+};
+
+struct MI_VENC_Attr_t {
+    uint32_t eType;
+    union {
+        MI_VENC_AttrH264_t stAttrH264e;
+        MI_VENC_AttrJpeg_t stAttrJpeg;
+        uint8_t _raw[0x24];
+    };
+};
+
+struct MI_VENC_AttrH264Cbr_t {
+    uint32_t u32Gop;
+    uint32_t u32StatTime;
+    uint32_t u32SrcFrmRateNum;
+    uint32_t u32SrcFrmRateDen;
+    uint32_t u32BitRate;
+    uint32_t u32FluctuateLevel;
+};
+
+struct MI_VENC_AttrMjpegFixQp_t {
+    uint32_t u32SrcFrmRateNum;
+    uint32_t u32SrcFrmRateDen;
+    uint32_t u32Qfactor;
+};
+
+struct MI_VENC_RcAttr_t {
+    uint32_t eRcMode;
+    union {
+        MI_VENC_AttrH264Cbr_t stAttrH264Cbr;
+        MI_VENC_AttrMjpegFixQp_t stAttrMjpegFixQp;
+        uint8_t _raw[0x1c];
+    };
+    uint32_t _tail;
+};
+
+struct MI_VENC_ChnAttr_t {
+    MI_VENC_Attr_t stVeAttr;
+    MI_VENC_RcAttr_t stRcAttr;
+};
+
+struct MI_VENC_InputSourceConfig_t {
+    uint32_t eInputSrcBufferMode;
+};
+
+struct MI_VENC_ChnStat_t {
+    uint32_t _r0[2];
+    uint32_t u32LeftStreamFrames;
+    uint32_t _r1;
+    uint32_t u32CurPacks;
+    uint32_t _r2[5];
+};
+
+struct MI_VENC_Pack_t {
+    uint64_t phyAddr;
+    uint8_t* pu8Addr;
+    uint32_t u32Len;
+    uint64_t u64PTS;
+    uint8_t _rest[0xb8 - 0x18];
+};
+
+struct MI_VENC_Stream_t {
+    MI_VENC_Pack_t* pstPack;
+    uint32_t u32PackCount;
+    uint32_t u32Seq;
+    uint32_t _r0;
+    uint8_t _info[0x38];
+};
+
 // ABI layout verification (Mercury6 Tiramisu)
 static_assert(sizeof(MI_SYS_Version_t) == 0x80, "MI_SYS_Version_t size");
 static_assert(sizeof(MI_SYS_ChnPort_t) == 0x10, "MI_SYS_ChnPort_t size");
@@ -347,6 +451,27 @@ static_assert(sizeof(MI_HDMI_AudioAttr_t) == 0x10, "MI_HDMI_AudioAttr_t size");
 static_assert(sizeof(MI_HDMI_Attr_t) == 0x30, "MI_HDMI_Attr_t size");
 static_assert(offsetof(MI_HDMI_Attr_t, stVideoAttr) == 4, "MI_HDMI_Attr_t.stVideoAttr");
 static_assert(offsetof(MI_HDMI_Attr_t, stAudioAttr) == 0x1c, "MI_HDMI_Attr_t.stAudioAttr");
+
+static_assert(sizeof(MI_VENC_InitParam_t) == 8, "MI_VENC_InitParam_t size");
+static_assert(sizeof(MI_VENC_AttrH264_t) == 0x24, "MI_VENC_AttrH264_t size");
+static_assert(sizeof(MI_VENC_AttrJpeg_t) == 0x20, "MI_VENC_AttrJpeg_t size");
+static_assert(sizeof(MI_VENC_Attr_t) == 0x28, "MI_VENC_Attr_t size");
+static_assert(sizeof(MI_VENC_AttrH264Cbr_t) == 0x18, "MI_VENC_AttrH264Cbr_t size");
+static_assert(sizeof(MI_VENC_AttrMjpegFixQp_t) == 0x0c, "MI_VENC_AttrMjpegFixQp_t size");
+static_assert(sizeof(MI_VENC_RcAttr_t) == 0x24, "MI_VENC_RcAttr_t size");
+static_assert(sizeof(MI_VENC_ChnAttr_t) == 0x4c, "MI_VENC_ChnAttr_t size");
+static_assert(offsetof(MI_VENC_ChnAttr_t, stRcAttr) == 0x28, "MI_VENC_ChnAttr_t.stRcAttr");
+static_assert(sizeof(MI_VENC_InputSourceConfig_t) == 4, "MI_VENC_InputSourceConfig_t size");
+static_assert(sizeof(MI_VENC_ChnStat_t) == 0x28, "MI_VENC_ChnStat_t size");
+static_assert(offsetof(MI_VENC_ChnStat_t, u32CurPacks) == 0x10, "MI_VENC_ChnStat_t.u32CurPacks");
+#if defined(__arm__)
+static_assert(sizeof(MI_VENC_Pack_t) == 0xb8, "MI_VENC_Pack_t size");
+static_assert(offsetof(MI_VENC_Pack_t, pu8Addr) == 8, "MI_VENC_Pack_t.pu8Addr");
+static_assert(offsetof(MI_VENC_Pack_t, u32Len) == 0x0c, "MI_VENC_Pack_t.u32Len");
+static_assert(offsetof(MI_VENC_Pack_t, u64PTS) == 0x10, "MI_VENC_Pack_t.u64PTS");
+static_assert(sizeof(MI_VENC_Stream_t) == 0x48, "MI_VENC_Stream_t size");
+static_assert(offsetof(MI_VENC_Stream_t, u32PackCount) == 4, "MI_VENC_Stream_t.u32PackCount");
+#endif
 
 extern "C" {
 // MI_SYS
@@ -444,11 +569,17 @@ using Fn_MI_HDMI_Start = MI_S32 (*)(MI_HDMI_DeviceId_e eHdmi);
 using Fn_MI_HDMI_Stop = MI_S32 (*)(MI_HDMI_DeviceId_e eHdmi);
 
 // MI_VENC
-using Fn_MI_VENC_CreateDev = MI_S32 (*)(MI_VENC_DEV VeDev, void* pstInitParam);
-using Fn_MI_VENC_CreateChn = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_CHN VeChn, void* pstAttr);
+using Fn_MI_VENC_CreateDev = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_InitParam_t* pstInitParam);
+using Fn_MI_VENC_DestroyDev = MI_S32 (*)(MI_VENC_DEV VeDev);
+using Fn_MI_VENC_CreateChn = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_CHN VeChn, MI_VENC_ChnAttr_t* pstAttr);
+using Fn_MI_VENC_DestroyChn = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_CHN VeChn);
+using Fn_MI_VENC_SetInputSourceConfig = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_CHN VeChn, MI_VENC_InputSourceConfig_t* pstInputSourceConfig);
 using Fn_MI_VENC_StartRecvPic = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_CHN VeChn);
-using Fn_MI_VENC_GetStream = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_CHN VeChn, void* pstStream, MI_S32 s32MilliSec);
-using Fn_MI_VENC_ReleaseStream = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_CHN VeChn, void* pstStream);
+using Fn_MI_VENC_StopRecvPic = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_CHN VeChn);
+using Fn_MI_VENC_Query = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_CHN VeChn, MI_VENC_ChnStat_t* pstStat);
+using Fn_MI_VENC_GetStream = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_CHN VeChn, MI_VENC_Stream_t* pstStream, MI_S32 s32MilliSec);
+using Fn_MI_VENC_ReleaseStream = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_CHN VeChn, MI_VENC_Stream_t* pstStream);
+using Fn_MI_VENC_RequestIdr = MI_S32 (*)(MI_VENC_DEV VeDev, MI_VENC_CHN VeChn, MI_BOOL bInstant);
 
 // CUS3A
 using Fn_CUS3A_Init = int (*)(void);

@@ -107,13 +107,24 @@ bool NativePipeline::start(MiApi& mi, int res_idx, const char* iq_path) {
     if (!mi_chk("MI_SCL_SetChnParam", mi.scl_set_chn_param(0, 0, &sparam))) { stop(); return false; }
     if (!mi_chk("MI_SCL_StartChannel", mi.scl_start_chn(0, 0))) { stop(); return false; }
 
+    MI_SCL_OutPortParam_t soport0{};
+    soport0.stSCLOutCropRect = {0, 0, cap_w_, cap_h_};
+    soport0.stSCLOutputSize = {cap_w_, cap_h_};
+    soport0.ePixelFormat = E_MI_SYS_PIXEL_FRAME_YUV_SEMIPLANAR_420;
+    soport0.eCompressMode = E_MI_SYS_COMPRESS_MODE_NONE;
+    if (!mi_chk("MI_SCL_SetOutputPortParam[0]", mi.scl_set_out_param(0, 0, 0, &soport0))) { stop(); return false; }
+    if (!mi_chk("MI_SCL_EnableOutputPort[0]", mi.scl_enable_out(0, 0, 0))) { stop(); return false; }
+
+    MI_SYS_ChnPort_t scl_port0{E_MI_MODULE_ID_SCL, 0, 0, 0};
+    if (mi.sys_set_depth) mi.sys_set_depth(0, &scl_port0, 0, 4);
+
     MI_SCL_OutPortParam_t soport{};
     soport.stSCLOutCropRect = {0, 0, cap_w_, cap_h_};
     soport.stSCLOutputSize = {1920, 1080};
     soport.ePixelFormat = E_MI_SYS_PIXEL_FRAME_YUV_SEMIPLANAR_420;
     soport.eCompressMode = E_MI_SYS_COMPRESS_MODE_NONE;
-    if (!mi_chk("MI_SCL_SetOutputPortParam", mi.scl_set_out_param(0, 0, 1, &soport))) { stop(); return false; }
-    if (!mi_chk("MI_SCL_EnableOutputPort", mi.scl_enable_out(0, 0, 1))) { stop(); return false; }
+    if (!mi_chk("MI_SCL_SetOutputPortParam[1]", mi.scl_set_out_param(0, 0, 1, &soport))) { stop(); return false; }
+    if (!mi_chk("MI_SCL_EnableOutputPort[1]", mi.scl_enable_out(0, 0, 1))) { stop(); return false; }
 
     MI_SYS_ChnPort_t scl_port1{E_MI_MODULE_ID_SCL, 0, 0, 1};
     if (mi.sys_set_depth) mi.sys_set_depth(0, &scl_port1, 0, 4);
@@ -215,7 +226,10 @@ void NativePipeline::stop() {
     if (mi_->disp_unbind_layer) mi_->disp_unbind_layer(0, 0);
     if (mi_->disp_disable) mi_->disp_disable(0);
 
-    if (mi_->scl_disable_out) mi_->scl_disable_out(0, 0, 1);
+    if (mi_->scl_disable_out) {
+        mi_->scl_disable_out(0, 0, 1);
+        mi_->scl_disable_out(0, 0, 0);
+    }
     if (mi_->scl_stop_chn) mi_->scl_stop_chn(0, 0);
     if (mi_->scl_destroy_chn) mi_->scl_destroy_chn(0, 0);
     if (mi_->scl_destroy_dev) mi_->scl_destroy_dev(0);
