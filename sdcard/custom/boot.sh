@@ -5,6 +5,7 @@
 # ==============================================================================
 
 pidof cardv >/dev/null && exit 0
+pidof yizhan_engine >/dev/null && exit 0
 LOG=/mnt/mmc/custom/boot.log
 exec > "$LOG" 2>&1
 echo "[CUSTOM] MicroSD boot.sh gestartet: $(date)"
