@@ -79,6 +79,17 @@ else
 	insmod /customer/modules/4.9.227/g_webcam.ko streaming_maxpacket=3072 uac_function_enable=0
 fi
 
+# 3b. Native C++ Engine Test-Modus (ohne cardv!)
+if [ -f /mnt/mmc/custom/native_engine ] && [ -f /mnt/mmc/custom/yizhan_engine ]; then
+	mkdir -p /mnt/mmc/DCIM
+	chmod +x /mnt/mmc/custom/yizhan_engine
+	echo "[CUSTOM] NATIVE ENGINE aktiv (ohne cardv)!"
+	LD_LIBRARY_PATH=/lib:/customer/UI/lib:/customer/wifi/lib /mnt/mmc/custom/yizhan_engine --probe > /mnt/mmc/custom/yizhan_probe.log 2>&1
+	echo "[CUSTOM] Starte yizhan_engine live..."
+	LD_LIBRARY_PATH=/lib:/customer/UI/lib:/customer/wifi/lib /mnt/mmc/custom/yizhan_engine </dev/null >/mnt/mmc/custom/yizhan_engine.log 2>&1 &
+	exit 0
+fi
+
 # 4. Kamera-Anwendung mit optimierter 4K-Konfiguration starten
 mkdir -p /mnt/mmc/DCIM
 if [ -f /mnt/mmc/custom/default.ini ]; then
