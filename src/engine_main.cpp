@@ -77,18 +77,18 @@ struct MeasureLine {
 struct UiButton {
     int x, y, w, h;
     const char* label;
-    int id; // 0=Menu, 1=Photo, 2=Video, 3=Freeze, 4=Measure, 5=Zoom-, 6=Zoom+, 7=Grid
+    int id; // 0=Menu, 1=Photo, 2=Video, 3=Freeze, 4=Measure, 5=Zoom-, 6=Zoom+, 7=Grid, 8=Help
 };
 
 static std::vector<UiButton> build_toolbar(int w, int h) {
-    static const char* kLabels[8] = {"Menü", "Foto", "Video", "Standbild", "Messen", "Zoom -", "Zoom +", "Raster"};
-    static const int kWidths[8]   = {92,     92,     100,     138,         110,      104,      104,      104};
+    static const char* kLabels[9] = {"Menü", "Foto", "Video", "Standbild", "Messen", "Zoom -", "Zoom +", "Raster", "Hilfe"};
+    static const int kWidths[9]   = {86,     86,     94,      132,         104,      98,       98,       98,       86};
     int total_w = 0;
-    for (int i = 0; i < 8; ++i) total_w += kWidths[i] + 8;
+    for (int i = 0; i < 9; ++i) total_w += kWidths[i] + 8;
     int bx = (w - total_w) / 2;
     int by = h - 56;
     std::vector<UiButton> out;
-    for (int i = 0; i < 8; ++i) {
+    for (int i = 0; i < 9; ++i) {
         out.push_back({bx, by, kWidths[i], 38, kLabels[i], i});
         bx += kWidths[i] + 8;
     }
@@ -122,7 +122,7 @@ static void draw_measure_line(Framebuffer& fb, const MeasureLine& m, const Camer
 
 static void render_ui(Framebuffer& fb, const CameraSettings& cfg, bool menu_open, int menu_idx,
                       const std::vector<MenuItem>& items, const char* toast, time_t rec_start,
-                      const char* sensor_name, bool frozen,
+                      const char* sensor_name, bool frozen, bool help_open,
                       bool mouse_active, int cur_x, int cur_y,
                       bool measure_mode, bool measure_dragging, int meas_x0, int meas_y0,
                       const std::vector<MeasureLine>& measures) {
@@ -228,6 +228,35 @@ static void render_ui(Framebuffer& fb, const CameraSettings& cfg, bool menu_open
         draw_measure_line(fb, {meas_x0, meas_y0, cur_x, cur_y}, cfg, 0xFF00D4FF);
     }
 
+    if (help_open) {
+        static const char* kHelpRows[][2] = {
+            {"M / Enter",      "Menü öffnen / schließen"},
+            {"Pfeiltasten",    "Menü / Zoom / Belichtung"},
+            {"Leertaste",      "Standbild (Freeze) Ein/Aus"},
+            {"F / P",          "4K Foto speichern"},
+            {"R",              "4K Video Start / Stopp"},
+            {"G",              "Mess-Raster umschalten"},
+            {"L",              "2-Punkt-Messmodus Ein/Aus"},
+            {"Entf / Backsp.", "Messlinien löschen"},
+            {"+ / -",          "Digital-Zoom 1x - 4x"},
+            {"H / V",          "Spiegeln Horizontal / Vertikal"},
+            {"1 - 4",          "Kalibrierungs-Profil 1 - 4"},
+            {"Mausrad",        "Zoom (Menü: Scrollen)"},
+            {"Rechtsklick",    "Messlinie weg / Standbild"},
+            {"F1 / Esc",       "Diese Hilfe schließen"},
+        };
+        int hw = 680, hh = 510;
+        int hx = (w - hw) / 2, hy = (h - hh) / 2 - 16;
+        fb.fill_rect(hx, hy, hw, hh, 0xEE0F172A);
+        fb.draw_rect_border(hx, hy, hw, hh, 2, 0xFF00D4FF);
+        fb.draw_text(hx + 24, hy + 18, "Tastatur- & Maus-Belegung", 3, 0xFFFFD166);
+        for (int i = 0; i < 14; ++i) {
+            int ry = hy + 68 + i * 30;
+            fb.draw_text(hx + 24, ry, kHelpRows[i][0], 2, 0xFF00FF88);
+            fb.draw_text(hx + 250, ry, kHelpRows[i][1], 2, 0xFFE2E8F0);
+        }
+    }
+
     if (toast && toast[0] != '\0') {
         int tw = 640, tx = (w - tw) / 2, ty = mouse_active ? (h - 114) : (h - 96);
         fb.fill_rect(tx, ty, tw, 48, 0xDD0F172A);
@@ -245,6 +274,7 @@ static void render_ui(Framebuffer& fb, const CameraSettings& cfg, bool menu_open
             else if (b.id == 2 && cfg.recording){ bg = 0xE0C81D25; bd = 0xFFFF6B6B; }
             else if (b.id == 3 && frozen)       { bg = 0xE00284C7; bd = 0xFF38BDF8; }
             else if (b.id == 4 && measure_mode) { bg = 0xDD92400E; bd = 0xFFFFD166; }
+            else if (b.id == 8 && help_open)    { bg = 0xDD1E3A5F; bd = 0xFF00D4FF; }
             fb.fill_rect(b.x, b.y, b.w, b.h, bg);
             fb.draw_rect_border(b.x, b.y, b.w, b.h, hov ? 2 : 1, bd);
             fb.draw_text(b.x + 12, b.y + 12, b.label, 2, 0xFFFFFFFF);
@@ -470,6 +500,7 @@ static int run_live(int res_idx, int duration_sec, bool enable_uvc) {
     };
 
     bool menu_open = false;
+    bool help_open = false;
     int menu_idx = 0;
     time_t rec_start = 0;
     char toast[96] = "Native Engine aktiv (ohne cardv)";
@@ -488,7 +519,7 @@ static int run_live(int res_idx, int duration_sec, bool enable_uvc) {
 
     if (fb_ok) {
         render_ui(fb, cfg, menu_open, menu_idx, menu_items, toast, rec_start,
-                  pipe.sensor_name(), pipe.frozen(),
+                  pipe.sensor_name(), pipe.frozen(), help_open,
                   mouse_active, cur_x, cur_y, measure_mode, measure_dragging, meas_x0, meas_y0, measures);
     }
 
@@ -544,8 +575,13 @@ static int run_live(int res_idx, int duration_sec, bool enable_uvc) {
                 }
             } else if (hev.type == HidEventType::MouseWheel) {
                 mouse_active = true;
-                Action wa = (hev.wheel > 0) ? Action::UpZoomIn : Action::DownZoomOut;
-                if (!menu_open) {
+                if (menu_open) {
+                    int n_items = static_cast<int>(menu_items.size());
+                    menu_idx = (hev.wheel > 0)
+                        ? ((menu_idx - 1 + n_items) % n_items)
+                        : ((menu_idx + 1) % n_items);
+                } else {
+                    Action wa = (hev.wheel > 0) ? Action::UpZoomIn : Action::DownZoomOut;
                     dispatch_action(wa, now, cfg, pipe, recorder, mi, menu_open, menu_idx,
                                     menu_items, gray_flag, rec_start, toast, sizeof(toast), toast_until);
                 }
@@ -590,11 +626,16 @@ static int run_live(int res_idx, int duration_sec, bool enable_uvc) {
                             } else if (b.id == 7) {
                                 dispatch_action(Action::GridToggle, now, cfg, pipe, recorder, mi, menu_open, menu_idx,
                                                 menu_items, gray_flag, rec_start, toast, sizeof(toast), toast_until);
+                            } else if (b.id == 8) {
+                                help_open = !help_open;
+                                if (help_open) menu_open = false;
                             }
                             break;
                         }
                     }
-                    if (!hit_toolbar && menu_open) {
+                    if (!hit_toolbar && help_open) {
+                        help_open = false;
+                    } else if (!hit_toolbar && menu_open) {
                         int mh = 72 + static_cast<int>(menu_items.size()) * 40 + 44;
                         if (cur_x >= 36 && cur_x < 716 && cur_y >= 96 && cur_y < 96 + mh) {
                             int row = (cur_y - 160) / 40;
@@ -637,8 +678,13 @@ static int run_live(int res_idx, int duration_sec, bool enable_uvc) {
                     case 0x50: ka = Action::LeftMinus; break;    // Left
                     case 0x4F: ka = Action::RightPlusOk; break;  // Right
                     case 0x28: ka = menu_open ? Action::RightPlusOk : Action::Menu; break; // Enter
+                    case 0x3A:                                   // F1 -> Hilfe-Overlay
+                        help_open = !help_open;
+                        if (help_open) menu_open = false;
+                        break;
                     case 0x29:                                   // Esc
-                        if (menu_open) ka = Action::PowerBack;
+                        if (help_open) help_open = false;
+                        else if (menu_open) ka = Action::PowerBack;
                         else if (measure_mode || measure_dragging) { measure_mode = false; measure_dragging = false; }
                         break;
                     case 0x2C: ka = Action::FreezeToggle; break; // Space
@@ -698,7 +744,7 @@ static int run_live(int res_idx, int duration_sec, bool enable_uvc) {
 
         if (dirty && fb_ok) {
             render_ui(fb, cfg, menu_open, menu_idx, menu_items, toast, rec_start,
-                      pipe.sensor_name(), pipe.frozen(),
+                      pipe.sensor_name(), pipe.frozen(), help_open,
                       mouse_active, cur_x, cur_y, measure_mode, measure_dragging, meas_x0, meas_y0, measures);
         }
     }
