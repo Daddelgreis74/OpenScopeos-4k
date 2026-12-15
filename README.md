@@ -1,8 +1,8 @@
-# YIZHAN 4K Ultra HD – Eigene deutsche Mikroskop-Firmware (`v1.0.0`)
+# YIZHAN 4K Ultra HD – Native deutsche Open-Source-Firmware (`v2.0.0`)
 
-Eigenständige, flimmerfreie C++-Firmware und Thingino-inspiriertes Self-Update-System für die **YIZHAN 4K Ultra HD** Digitalmikroskop-Kamera (**SigmaStar SSC8836 / SSC8629**, **GalaxyCore GC8613 4K Sensor**, **Linux `4.9.227`**, `armv7-a+fp`, `glibc 2.30`).
+100 % eigenständige C++-Kamera-Engine (`yizhan_engine`, komplett ohne Hersteller-`cardv` / `zkgui`) und Thingino-inspiriertes Self-Update-System für die **YIZHAN 4K Ultra HD** Digitalmikroskop-Kamera (**Board-Revision `ZS_ISP_4K6_HUUKA_V1.0`**, **SigmaStar SSC8836 / Mercury6**, **GalaxyCore GC8613 4K Sensor**, **Linux `4.9.227`**, `armv7-a+fp`, `glibc 2.30`).
 
-Läuft **komplett ohne MicroSD-Karte** direkt aus dem internen Flash (`mtd2`), unterstützt automatische Updates per **MicroSD-Karte oder USB-Stick** (`yizhan-update.tar.gz`) sowie einen optionalen **USB-RNDIS-Entwicklermodus** (`192.168.10.1`) mit deutscher Web-UI, Telnet und FTP.
+Läuft **komplett ohne MicroSD-Karte** direkt aus dem internen 16-MB-SPI-NOR-Flash (`mtd2`, Einstellungen persistent in `/customer/yizhan_app.cfg`), schaltet beim Booten automatisch zwischen **USB-UVC-Webcam** (direkt am PC) und **USB-Host-Modus** (Maus & Tastatur am USB-C-Hub) um und unterstützt Self-Updates per **MicroSD-Karte oder USB-Stick** (`yizhan-update.tar.gz`).
 
 ---
 
@@ -19,25 +19,42 @@ Läuft **komplett ohne MicroSD-Karte** direkt aus dem internen Flash (`mtd2`), u
 
 ---
 
-## Hardware-Plattform
+## Hardware-Plattform (`ZS_ISP_4K6_HUUKA_V1.0`)
 
 | Komponente | Detail |
 | :--- | :--- |
-| **SoC** | SigmaStar SSC8836 / SSC8629 (Dual-Core ARMv7-A `armv7l`, VFPv3-D16) |
-| **Kernel** | Linux `4.9.227` (`#1183 SMP PREEMPT`) |
-| **Sensor** | `gc8613_MIPI` (4K `3840×2160 @ 30 FPS`, 10-Bit Bayer) |
-| **Encoder** | `mi_venc` (`chagall.bin`, H.265 `30 Mbit/s` in `default.ini`) |
+| **Board-Revision** | `ZS_ISP_4K6_HUUKA_V1.0` (Silkscreen-Datum `250519`) |
+| **SoC** | SigmaStar SSC8836 / Mercury6 (Dual-Core ARMv7-A `armv7l`, VFPv3-D16, 45° BGA, OEM-gelaserte Markierung) |
+| **Flash** | 16 MB SPI-NOR (SOIC-8, `/dev/mtd2` RootFS + `/customer` JFFS2) |
+| **Kernel & SDK** | Linux `4.9.227` (`#1183 SMP PREEMPT`), MI SDK `20220606` |
+| **Sensor** | `gc8613_MIPI` (GalaxyCore GC8613, 4K `3840×2160 @ 30 FPS`, 10-Bit Bayer) + `isp_api_8613.bin` |
+| **Encoder** | `mi_venc` (`chagall.bin`, 4K H.264 `20 Mbit/s` & 4K JPEG / USB-UVC MJPEG) |
 | **Display / OSD** | HDMI `1080p60` + Framebuffer `/dev/fb0` (`1920×1080`, 32 bpp ARGB8888) |
-| **Eingabe** | `/dev/input/event0` (`mstar ir`, 13 Tasten) + `/dev/input/event1` (`soc:adc-keys`, 6 Tasten) |
+| **Debug-UART** | `G  TX  RX  G` (3,3 V TTL auf der Platinenunterseite) |
+| **Spannungsschienen** | `0V9C`, `0V9P`, `1V5`, `1V8`, `24.000 MHz` Quarz am Sensor |
+| **Eingabe** | `/dev/input/event0` (`mstar ir`, 13 Tasten), `/dev/input/event1` (`soc:adc-keys` / `keyAD`, 6 Tasten), USB-Maus & USB-Tastatur (Userspace-HID via `/dev/bus/usb/`) |
+
+### Platine & Pinout (`ZS_ISP_4K6_HUUKA_V1.0`)
+
+| Oberseite (SoC, Flash, FFC-Anschlüsse) | Unterseite (`G TX RX G` UART, Regler, `keyAD`) |
+| :---: | :---: |
+| ![Platine Oberseite ZS_ISP_4K6_HUUKA_V1.0](docs/hardware/pcb_top.jpg) | ![Platine Unterseite ZS_ISP_4K6_HUUKA_V1.0](docs/hardware/pcb_bottom.jpg) |
+
+- **`HD`** (oben): FFC-Flachband zum HDMI-, USB-C- und MicroSD-Board
+- **`KC`** (links): FFC-Flachband zu den 6 Gehäusetasten (`keyAD`) & IR-Empfänger
+- **`sensor` / `CR`** (unten): FFC-Flachband zum **GalaxyCore GC8613** 4K-Sensor
+- **Rechts vom SoC:** Unbestücktes 6-Pin-Pad mit 2 Haltepads (möglicher zweiter USB-Port `Sstar-ehci-2`)
+- **Unten auf der Rückseite:** Frei zugängliche **`G TX RX G`** 3,3-V-UART-Pads für serielle U-Boot-/Linux-Konsole
 
 ---
 
-## Features (`v1.0.0`)
+## Features (`v2.0.0`)
 
-- **Deutsches Double-Buffered OSD (`yizhan_app`):** Ersetzt `zkgui` vollständig; steuert die Live-Pipeline direkt über `/tmp/cardv_fifo`.
-- **4 speicherbare Kalibrierungs-Profile (`Profil 1–4`):** Eigene `px/mm`-Werte je Vergrößerung, gespeichert in `/mnt/mmc/custom/yizhan_app.cfg`, mit automatischer `1.0 mm` / `500 µm`-Maßstabsleiste und Vollraster (`#`-Taste).
+- **Native C++-Kamera-Engine (`yizhan_engine`):** Steuert `MI_SNR → MI_VIF → MI_ISP + CUS3A → MI_SCL → MI_DISP → MI_HDMI` & `MI_VENC` direkt ohne `cardv`, inkl. automatischer MIPI-Sensor-Erkennung (`GC8613`, `IMX317`, `OS08A10`, `IMX415`).
+- **USB-Maus (inkl. Scrollrad) & USB-Tastatur ohne Kernel-Modul:** Eigener Userspace-USB-HID-Treiber über Linux `usbfs` (`/dev/bus/usb/`) mit HID-Report-Deskriptor-Parser; klickbare HDMI-Toolbar, 2-Punkt-Messung (`mm` / `µm`, bis zu 8 Linien) und `F1` / `[Hilfe]`-Tastatur-Overlay.
+- **4 speicherbare Kalibrierungs-Profile (`Profil 1–4`):** Eigene `px/mm`-Werte je Vergrößerung, gespeichert in `/customer/yizhan_app.cfg`, mit automatischer `1.0 mm` / `500 µm`-Maßstabsleiste und Vollraster (`#`-Taste).
 - **Vollständige Tasten- & IR-Belegung (19 Tasten):**
-  - **Gehäusetasten (`event1`):** `103` (Hoch/Zoom+), `108` (Runter/Zoom−), `105` (Links/−), `106` (Rechts/+ OK), `28` (Menü), `116` (Power/Zurück).
+  - **Gehäusetasten (`event1`, exakt auf die aufgedruckten Symbole kalibriert):** `116` (`☰` Menü), `103` (`▲ / 🔍+` Hoch / Zoom +), `28` (`❄` Natives Standbild via `MI_DISP_PauseInputPort`), `105` (`◀ / 🎥` 4K-Video / Wert −), `108` (`▼ / 🔍−` Runter / Zoom −), `106` (`OK / 📷 / ▶` 4K-Foto / Wert +).
   - **IR-Fernbedienung (`event0`):**
 
 | # | Taste | IR-Scancode | Linux Keycode | Funktion |
@@ -100,5 +117,5 @@ Unter `pc-app/` liegt die dazugehörige deutsche Desktop-App (**Electron**) für
 - **Live-Ansicht & Steuerung:** Zoom (`+`/`−` & Mausrad, Panning), `90°`-Drehen, Spiegeln (`H`/`V`), Standbild, Split-Screen-Referenzvergleich.
 - **Bildbearbeitung in Echtzeit:** Positiv/Negativ, Schwarz/Weiß, Helligkeit, Kontrast, Sättigung, Schärfe-Filter, Auto-1-Klick-Weißabgleich + RGB-Regler, **Echtzeit-Fokus-Peaking** (Rot/Grün/Cyan).
 - **Messen & Aufnehmen:** Strecke (`mm`/`µm`), Winkel (`°`), Kreis (`Ø`/`mm²`), 4 Kalibrierungs-Profile (`P1–P4`), Foto-Snapshot (PNG mit/ohne Overlay) & Video-Aufnahme (WebM).
-- **Cloud-Build:** `.github/workflows/build-pc-app.yml` baut automatisch `YIZHAN-4K-Studio-Portable.exe` mit Node.js LTS (`lts/*`).
+- **Cloud-Build:** `.github/workflows/build-pc-app.yml` baut automatisch `YIZHAN-4K-Studio-Setup-2.0.0.exe` (NSIS-Installer mit Desktop-Verknüpfung & GitHub-Auto-Updater) und `YIZHAN-4K-Studio-Portable.exe` mit Node.js LTS (`lts/*`).
 
