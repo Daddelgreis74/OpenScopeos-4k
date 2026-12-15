@@ -35,7 +35,9 @@ enum class SettingId {
     Grid,
     CalibProfile,
     PxPerMm,
-    StatusBar
+    StatusBar,
+    UsbNetMode,
+    RebootCam
 };
 
 struct MenuItem {
@@ -53,6 +55,8 @@ static const char* kOnOff[] = {"Aus", "Ein"};
 static const char* kFlicker[] = {"60 Hz", "50 Hz"};
 static const char* kGridNames[] = {"Aus", "Fadenkreuz", "Mess-Skala", "Vollraster"};
 static const char* kProfileNames[] = {"Profil 1", "Profil 2", "Profil 3", "Profil 4"};
+static const char* kUsbMode[] = {"Normal", "Netzwerk"};
+static const char* kRebootLbl[] = {"-", "Jetzt starten"};
 
 static void apply_direct_setting(const MenuItem& item, NativePipeline& pipe, const CameraSettings& cfg) {
     switch (item.id) {
@@ -122,7 +126,7 @@ static void draw_measure_line(Framebuffer& fb, const MeasureLine& m, const Camer
 
 static void render_ui(Framebuffer& fb, const CameraSettings& cfg, bool menu_open, int menu_idx,
                       const std::vector<MenuItem>& items, const char* toast, time_t rec_start,
-                      const char* sensor_name, bool frozen, bool help_open,
+                      const char* sensor_name, bool frozen, bool help_open, bool net_active,
                       bool mouse_active, int cur_x, int cur_y,
                       bool measure_mode, bool measure_dragging, int meas_x0, int meas_y0,
                       const std::vector<MeasureLine>& measures) {
@@ -184,6 +188,11 @@ static void render_ui(Framebuffer& fb, const CameraSettings& cfg, bool menu_open
                       cfg.calib_profile + 1,
                       kGridNames[cfg.grid_mode % 4]);
         fb.draw_text(42, 38, top, 2, 0xFFFFFFFF);
+        if (net_active) {
+            int nx = w - 280 - (cfg.recording ? 210 : 0) - (frozen ? 210 : 0);
+            fb.fill_rect(nx, 28, 236, 40, 0xE015803D);
+            fb.draw_text(nx + 14, 38, "NET 192.168.10.1", 2, 0xFFFFFFFF);
+        }
         if (frozen) {
             int fx = cfg.recording ? (w - 460) : (w - 250);
             fb.fill_rect(fx, 28, 196, 40, 0xE00284C7);
@@ -316,7 +325,22 @@ static void dispatch_action(Action act, time_t now, CameraSettings& cfg, NativeP
             }
             apply_direct_setting(it, pipe, cfg);
             cfg.save();
-            if (it.enum_labels && nv >= 0 && nv < it.enum_count) {
+            if (it.id == SettingId::UsbNetMode) {
+                if (nv == 1) {
+                    FILE* uf = std::fopen("/customer/usb_net_mode", "w");
+                    if (uf) { std::fputs("1\n", uf); std::fclose(uf); }
+                } else {
+                    unlink("/customer/usb_net_mode");
+                }
+                sync();
+                std::snprintf(toast, toast_sz,
+                              nv == 1 ? "USB-Netzwerk EIN (Neustart nötig)" : "USB-Normal EIN (Neustart nötig)");
+            } else if (it.id == SettingId::RebootCam && nv == 1) {
+                *it.value = 0;
+                sync();
+                std::snprintf(toast, toast_sz, "Kamera startet neu...");
+                std::system("(sleep 1; sync; reboot) &");
+            } else if (it.enum_labels && nv >= 0 && nv < it.enum_count) {
                 std::snprintf(toast, toast_sz, "%s: %s", it.label, it.enum_labels[nv]);
             } else {
                 std::snprintf(toast, toast_sz, "%s: %d", it.label, nv);
@@ -484,6 +508,9 @@ static int run_live(int res_idx, int duration_sec, bool enable_uvc) {
     }
 
     int gray_flag = (cfg.effect_mode == 1) ? 1 : 0;
+    int usb_net_mode = (access("/customer/usb_net_mode", F_OK) == 0) ? 1 : 0;
+    bool net_active = (usb_net_mode != 0);
+    int reboot_flag = 0;
     std::vector<MenuItem> menu_items = {
         {SettingId::Brightness,   "Helligkeit",      &cfg.brightness,     0, 100, 5, nullptr,       0},
         {SettingId::Contrast,     "Kontrast",        &cfg.contrast,       0, 100, 5, nullptr,       0},
@@ -497,6 +524,8 @@ static int run_live(int res_idx, int duration_sec, bool enable_uvc) {
         {SettingId::CalibProfile, "Kalibr.-Profil",  &cfg.calib_profile,  0, 3,   1, kProfileNames, 4},
         {SettingId::PxPerMm,      "Profil px/mm",    &cfg.calib_px_mm[cfg.calib_profile], 20, 1200, 10, nullptr, 0},
         {SettingId::StatusBar,    "Statusleiste",    &cfg.show_statusbar, 0, 1,   1, kOnOff,        2},
+        {SettingId::UsbNetMode,   "USB-Modus",       &usb_net_mode,       0, 1,   1, kUsbMode,      2},
+        {SettingId::RebootCam,    "Kamera Neustart", &reboot_flag,        0, 1,   1, kRebootLbl,    2},
     };
 
     bool menu_open = false;
@@ -519,7 +548,7 @@ static int run_live(int res_idx, int duration_sec, bool enable_uvc) {
 
     if (fb_ok) {
         render_ui(fb, cfg, menu_open, menu_idx, menu_items, toast, rec_start,
-                  pipe.sensor_name(), pipe.frozen(), help_open,
+                  pipe.sensor_name(), pipe.frozen(), help_open, net_active,
                   mouse_active, cur_x, cur_y, measure_mode, measure_dragging, meas_x0, meas_y0, measures);
     }
 
@@ -744,7 +773,7 @@ static int run_live(int res_idx, int duration_sec, bool enable_uvc) {
 
         if (dirty && fb_ok) {
             render_ui(fb, cfg, menu_open, menu_idx, menu_items, toast, rec_start,
-                      pipe.sensor_name(), pipe.frozen(), help_open,
+                      pipe.sensor_name(), pipe.frozen(), help_open, net_active,
                       mouse_active, cur_x, cur_y, measure_mode, measure_dragging, meas_x0, meas_y0, measures);
         }
     }

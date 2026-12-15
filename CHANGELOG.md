@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.0.1 – USB-Netzwerk-Umschalter im HDMI-Menü (2026-12-15)
+
+### Highlights
+- **Software-Schalter im HDMI-Menü (`USB-Modus`):** Direktes Umschalten zwischen **`Normal`** (automatisch USB-Webcam / Maus & Tastatur) und **`Netzwerk`** (USB-RNDIS `192.168.10.1` mit Telnet, FTP & Web-UI) — persistent im internen `/customer`-Flash ohne SD-Karte.
+- **Neuer Menüpunkt `Kamera Neustart`:** Bequemer Neustart direkt aus dem HDMI-Menü nach dem Umschalten.
+- **Status-Badge `NET 192.168.10.1`:** Gut sichtbare Anzeige in der oberen Statusleiste, solange der USB-Netzwerk-Modus aktiv ist.
+
+---
+
 ## v2.0.0 – Native Open-Source Camera Engine (`yizhan_engine`) (2026-12-14)
 
 ### Highlights

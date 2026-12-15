@@ -97,7 +97,43 @@ else
 \tfi
 \tnvconf set 0 Camera.Menu.Language German 2>/dev/null
 
-\tif ls /dev/bus/usb/*/* 2>/dev/null | grep -vq '/001$'; then
+\tif [ -f /customer/usb_net_mode ]; then
+\t\techo "[YIZHAN] USB-Netzwerk-Modus aktiv (192.168.10.1)..."
+\t\tpasswd -d root 2>/dev/null
+\t\tinsmod /customer/modules/4.9.227/udc-core.ko
+\t\tinsmod /customer/modules/4.9.227/libcomposite.ko
+\t\tinsmod /customer/wifi/u_ether.ko
+\t\tinsmod /customer/wifi/usb_f_rndis.ko
+\t\tinsmod /customer/modules/4.9.227/udc-msb250x.ko
+\t\tG=/customer/config/usb_gadget/g_rndis
+\t\tmkdir -p $G/strings/0x409 $G/functions/rndis.usb0 $G/configs/c.1/strings/0x409
+\t\techo 0x1d6b > $G/idVendor
+\t\techo 0x0104 > $G/idProduct
+\t\techo 0x0100 > $G/bcdDevice
+\t\techo 0x0200 > $G/bcdUSB
+\t\techo 0xEF > $G/bDeviceClass
+\t\techo 0x02 > $G/bDeviceSubClass
+\t\techo 0x01 > $G/bDeviceProtocol
+\t\techo 1 > $G/os_desc/use
+\t\techo 0xcd > $G/os_desc/b_vendor_code
+\t\techo MSFT100 > $G/os_desc/qw_sign
+\t\techo "YIZHAN4K" > $G/strings/0x409/serialnumber
+\t\techo "YIZHAN" > $G/strings/0x409/manufacturer
+\t\techo "YIZHAN-4K-RNDIS" > $G/strings/0x409/product
+\t\techo RNDIS > $G/functions/rndis.usb0/os_desc/interface.rndis/compatible_id
+\t\techo 5162001 > $G/functions/rndis.usb0/os_desc/interface.rndis/sub_compatible_id
+\t\techo "RNDIS" > $G/configs/c.1/strings/0x409/configuration
+\t\tln -s $G/functions/rndis.usb0 $G/configs/c.1/
+\t\tln -s $G/configs/c.1 $G/os_desc/
+\t\tUDC=`ls /sys/class/udc | head -n 1`
+\t\techo "$UDC" > $G/UDC
+\t\tifconfig usb0 192.168.10.1 netmask 255.255.255.0 up
+\t\tbusybox tcpsvd -vE 0.0.0.0 21 busybox ftpd -w / &
+\t\tmkdir -p /mnt/mmc/DCIM 2>/dev/null
+\t\tln -sfn /mnt/mmc/DCIM /bootconfig/custom/www/dcim 2>/dev/null
+\t\tbusybox httpd -p 80 -h /bootconfig/custom/www &
+\t\tENGINE_ARGS="--no-uvc"
+\telif ls /dev/bus/usb/*/* 2>/dev/null | grep -vq '/001$'; then
 \t\techo "[YIZHAN] USB-Host-Geraet erkannt (Maus/Tastatur) -> ueberspringe UDC/Webcam"
 \t\tENGINE_ARGS="--no-uvc"
 \telse
