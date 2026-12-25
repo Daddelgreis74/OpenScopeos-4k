@@ -1,7 +1,7 @@
 {
-  "name": "yizhan-4k-studio",
-  "version": "2.0.1",
-  "description": "YIZHAN 4K Ultra HD USB-Mikroskop Studio App",
+  "name": "scopeos-studio",
+  "version": "2.1.0",
+  "description": "ScopeOS Studio – 4K USB-Mikroskop Desktop App",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -12,8 +12,8 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "de.yizhan.4k.studio",
-    "productName": "YIZHAN 4K Studio",
+    "appId": "de.scopeos.studio",
+    "productName": "ScopeOS Studio",
     "directories": {
       "output": "dist"
     },
@@ -37,13 +37,13 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "YIZHAN 4K Studio",
+      "shortcutName": "ScopeOS Studio",
       "installerIcon": "assets/icon.ico",
       "uninstallerIcon": "assets/icon.ico",
-      "artifactName": "YIZHAN-4K-Studio-Setup-${version}.exe"
+      "artifactName": "ScopeOS-Studio-Setup-${version}.exe"
     },
     "portable": {
-      "artifactName": "YIZHAN-4K-Studio-Portable.exe"
+      "artifactName": "ScopeOS-Studio-Portable.exe"
     }
   }
 }

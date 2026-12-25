@@ -180,7 +180,7 @@ static void render_ui(Framebuffer& fb, const CameraSettings& cfg, bool menu_open
         fb.fill_rect(24, 20, w - 48, 3, 0xFF00D4FF);
         char top[200];
         std::snprintf(top, sizeof(top),
-                      "YIZHAN 4K NATIVE | %s | %s EV:%+d | Zoom:%d.0x | P%d:%s",
+                      "ScopeOS 4K | %s | %s EV:%+d | Zoom:%d.0x | P%d:%s",
                       sensor_name ? sensor_name : "4K",
                       cfg.ae_manual ? "ME" : "AE",
                       cfg.ev,
@@ -212,7 +212,7 @@ static void render_ui(Framebuffer& fb, const CameraSettings& cfg, bool menu_open
         int mh = 72 + static_cast<int>(items.size()) * row_h + 44;
         fb.fill_rect(mx, my, mw, mh, 0xE6101824);
         fb.draw_rect_border(mx, my, mw, mh, 2, 0xFF00D4FF);
-        fb.draw_text(mx + 20, my + 18, "Mikroskop-Engine (Nativ)", 3, 0xFFFFD166);
+        fb.draw_text(mx + 20, my + 18, "ScopeOS 4K", 3, 0xFFFFD166);
         for (size_t i = 0; i < items.size(); ++i) {
             int ry = my + 64 + static_cast<int>(i) * row_h;
             bool sel = (static_cast<int>(i) == menu_idx);
@@ -461,7 +461,7 @@ static int run_live(int res_idx, int duration_sec, bool enable_uvc) {
     std::signal(SIGINT, on_signal);
     std::signal(SIGTERM, on_signal);
 
-    std::printf("=== YIZHAN 4K Native Engine (Option A - Meilenstein 2) ===\n");
+    std::printf("=== ScopeOS 4K Native Engine ===\n");
     MiApi mi;
     mi.load_all(false);
     std::printf("Symbols resolved: %d/%d\n", mi.resolved_count(), mi.total_count());
@@ -532,7 +532,7 @@ static int run_live(int res_idx, int duration_sec, bool enable_uvc) {
     bool help_open = false;
     int menu_idx = 0;
     time_t rec_start = 0;
-    char toast[96] = "Native Engine aktiv (ohne cardv)";
+    char toast[96] = "ScopeOS 4K aktiv";
     time_t start_time = std::time(nullptr);
     time_t toast_until = start_time + 3;
     time_t last_sec = start_time;

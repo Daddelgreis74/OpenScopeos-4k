@@ -73,16 +73,20 @@ insmod /customer/modules/4.9.227/ntfs.ko
 mkdir -p /mnt/mmc /mnt/usb
 sleep 1
 mount -t vfat /dev/mmcblk0p1 /mnt/mmc 2>/dev/null || mount -t vfat /dev/mmcblk0 /mnt/mmc 2>/dev/null
-if [ -f /mnt/mmc/yizhan-update.tar.gz ]; then
-\techo "[AUTO-UPDATE] MicroSD yizhan-update.tar.gz gefunden!"
-\t/bootconfig/bin/sysupgrade /mnt/mmc/yizhan-update.tar.gz
-fi
+for pkg in /mnt/mmc/scopeos-update.tar.gz /mnt/mmc/yizhan-update.tar.gz; do
+\tif [ -f "$pkg" ]; then
+\t\techo "[AUTO-UPDATE] MicroSD $pkg gefunden!"
+\t\t/bootconfig/bin/sysupgrade "$pkg"
+\tfi
+done
 if [ -b /dev/sda1 ] || [ -b /dev/sda ]; then
 \tmount -t vfat /dev/sda1 /mnt/usb 2>/dev/null || mount -t vfat /dev/sda /mnt/usb 2>/dev/null
-\tif [ -f /mnt/usb/yizhan-update.tar.gz ]; then
-\t\techo "[AUTO-UPDATE] USB yizhan-update.tar.gz gefunden!"
-\t\t/bootconfig/bin/sysupgrade /mnt/usb/yizhan-update.tar.gz
-\tfi
+\tfor pkg in /mnt/usb/scopeos-update.tar.gz /mnt/usb/yizhan-update.tar.gz; do
+\t\tif [ -f "$pkg" ]; then
+\t\t\techo "[AUTO-UPDATE] USB $pkg gefunden!"
+\t\t\t/bootconfig/bin/sysupgrade "$pkg"
+\t\tfi
+\tdone
 \tumount /mnt/usb 2>/dev/null
 fi
 
@@ -117,9 +121,9 @@ else
 \t\techo 1 > $G/os_desc/use
 \t\techo 0xcd > $G/os_desc/b_vendor_code
 \t\techo MSFT100 > $G/os_desc/qw_sign
-\t\techo "YIZHAN4K" > $G/strings/0x409/serialnumber
-\t\techo "YIZHAN" > $G/strings/0x409/manufacturer
-\t\techo "YIZHAN-4K-RNDIS" > $G/strings/0x409/product
+\t\techo "SCOPEOS4K" > $G/strings/0x409/serialnumber
+\t\techo "ScopeOS" > $G/strings/0x409/manufacturer
+\t\techo "ScopeOS-4K-RNDIS" > $G/strings/0x409/product
 \t\techo RNDIS > $G/functions/rndis.usb0/os_desc/interface.rndis/compatible_id
 \t\techo 5162001 > $G/functions/rndis.usb0/os_desc/interface.rndis/sub_compatible_id
 \t\techo "RNDIS" > $G/configs/c.1/strings/0x409/configuration

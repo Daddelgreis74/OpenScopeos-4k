@@ -1,8 +1,10 @@
-# YIZHAN 4K Ultra HD – Native deutsche Open-Source-Firmware (`v2.0.0`)
+# ScopeOS 4K – Open-Source-Firmware für 4K-Mikroskopkameras (`v2.1.0`)
 
-100 % eigenständige C++-Kamera-Engine (`yizhan_engine`, komplett ohne Hersteller-`cardv` / `zkgui`) und Thingino-inspiriertes Self-Update-System für die **YIZHAN 4K Ultra HD** Digitalmikroskop-Kamera (**Board-Revision `ZS_ISP_4K6_HUUKA_V1.0`**, **SigmaStar SSC8836 / Mercury6**, **GalaxyCore GC8613 4K Sensor**, **Linux `4.9.227`**, `armv7-a+fp`, `glibc 2.30`).
+100 % eigenständige C++-Kamera-Engine (`yizhan_engine`, komplett ohne Hersteller-`cardv` / `zkgui`) und Thingino-inspiriertes Self-Update-System für 4K-Digitalmikroskop-Kameras auf Basis von **SigmaStar SSC8836 / Mercury6** (u. a. **YIZHAN 4K Ultra HD**, **Board-Revision `ZS_ISP_4K6_HUUKA_V1.0`**, **GalaxyCore GC8613 4K Sensor**, **Linux `4.9.227`**, `armv7-a+fp`, `glibc 2.30`).
 
-Läuft **komplett ohne MicroSD-Karte** direkt aus dem internen 16-MB-SPI-NOR-Flash (`mtd2`, Einstellungen persistent in `/customer/yizhan_app.cfg`), schaltet beim Booten automatisch zwischen **USB-UVC-Webcam** (direkt am PC) und **USB-Host-Modus** (Maus & Tastatur am USB-C-Hub) um und unterstützt Self-Updates per **MicroSD-Karte oder USB-Stick** (`yizhan-update.tar.gz`).
+Läuft **komplett ohne MicroSD-Karte** direkt aus dem internen 16-MB-SPI-NOR-Flash (`mtd2`, Einstellungen persistent in `/customer/yizhan_app.cfg`), schaltet beim Booten automatisch zwischen **USB-UVC-Webcam** (direkt am PC für **ScopeOS Studio**) und **USB-Host-Modus** (Maus & Tastatur am USB-C-Hub) um und unterstützt Self-Updates per **MicroSD-Karte oder USB-Stick** (`scopeos-update.tar.gz`, abwärtskompatibel zu `yizhan-update.tar.gz`).
+
+> **Repository:** [`Daddelgreis74/scopeos-4k`](https://github.com/Daddelgreis74/scopeos-4k) · **PC-App:** **ScopeOS Studio** (`pc-app/`)
 
 ---
 
@@ -80,15 +82,15 @@ Läuft **komplett ohne MicroSD-Karte** direkt aus dem internen 16-MB-SPI-NOR-Fla
 Nach einmaligem Einspielen des Basis-Images ist kein SPI-Programmer mehr nötig:
 
 - **Automatisches Update beim Booten:**
-  Lege `yizhan-update.tar.gz` auf eine FAT32-**MicroSD-Karte** (`/yizhan-update.tar.gz`) oder einen **USB-Stick** (`/yizhan-update.tar.gz`) und starte die Kamera.
+  Lege `scopeos-update.tar.gz` (bei bestehenden `v2.0.x`-Installationen einmalig in `yizhan-update.tar.gz` umbenannt) auf eine FAT32-**MicroSD-Karte** oder einen **USB-Stick** und starte die Kamera.
   `demo.sh` ruft automatisch `sysupgrade` auf:
   1. Entpackt das Paket nach `/tmp/sysupgrade_work`
   2. Prüft **SHA-256** (`rootfs.cpio.gz.sha256`) und **Gzip-Integrität** (`gzip -t`)
   3. Löscht, beschreibt und verifiziert `/dev/mtd2` **Byte-für-Byte** über `yizhan_flash`
-  4. Benennt das Paket in `yizhan-update.tar.gz.done` um und startet neu
+  4. Benennt das Paket in `*.tar.gz.done` um und startet neu
 - **Manuelles Update im Betrieb (Telnet):**
   ```sh
-  sysupgrade /mnt/mmc/yizhan-update.tar.gz
+  sysupgrade /mnt/mmc/scopeos-update.tar.gz
   ```
 
 ---
@@ -105,17 +107,15 @@ Beim Booten startet die Kamera über **ConfigFS + Microsoft-OS-Deskriptoren (`MS
 
 ## Build (GitHub Actions Cross-Compile)
 
-Jeder Push auf `main` und jeder `v*`-Tag baut über `.github/workflows/build.yml` im `ubuntu:18.04`-Container (`g++-arm-linux-gnueabihf`, `glibc 2.27` → 100 % kompatibel zu `glibc 2.30`) die Binaries `yizhan_app`, `yizhan_flash` und `yizhan_probe` und schnürt `yizhan-4k-sdcard.zip`.
-
-Mit `scripts/pack_firmware.ps1` wird daraus das Flash-Update `yizhan-update.tar.gz` sowie das vollständige 16-MiB-SPI-Image erzeugt.
+Jeder Push auf `main` und jeder `v*`-Tag baut über `.github/workflows/build.yml` im `ubuntu:18.04`-Container (`g++-arm-linux-gnueabihf`, `glibc 2.27` → 100 % kompatibel zu `glibc 2.30`) die Binaries `yizhan_engine`, `yizhan_app`, `yizhan_flash` und `yizhan_probe` und schnürt `scopeos-4k-sdcard.zip` sowie `scopeos-update.tar.gz`.
 
 ---
 
-## YIZHAN 4K Studio (Windows USB-PC-App in `pc-app/`)
+## ScopeOS Studio (Windows USB-PC-App in `pc-app/`)
 
 Unter `pc-app/` liegt die dazugehörige deutsche Desktop-App (**Electron**) für den USB-UVC-Betrieb am PC:
 - **Live-Ansicht & Steuerung:** Zoom (`+`/`−` & Mausrad, Panning), `90°`-Drehen, Spiegeln (`H`/`V`), Standbild, Split-Screen-Referenzvergleich.
 - **Bildbearbeitung in Echtzeit:** Positiv/Negativ, Schwarz/Weiß, Helligkeit, Kontrast, Sättigung, Schärfe-Filter, Auto-1-Klick-Weißabgleich + RGB-Regler, **Echtzeit-Fokus-Peaking** (Rot/Grün/Cyan).
 - **Messen & Aufnehmen:** Strecke (`mm`/`µm`), Winkel (`°`), Kreis (`Ø`/`mm²`), 4 Kalibrierungs-Profile (`P1–P4`), Foto-Snapshot (PNG mit/ohne Overlay) & Video-Aufnahme (WebM).
-- **Cloud-Build:** `.github/workflows/build-pc-app.yml` baut automatisch `YIZHAN-4K-Studio-Setup-2.0.0.exe` (NSIS-Installer mit Desktop-Verknüpfung & GitHub-Auto-Updater) und `YIZHAN-4K-Studio-Portable.exe` mit Node.js LTS (`lts/*`).
+- **Cloud-Build:** `.github/workflows/build-pc-app.yml` baut automatisch `ScopeOS-Studio-Setup-2.1.0.exe` (NSIS-Installer mit Desktop-Verknüpfung & GitHub-Auto-Updater) und `ScopeOS-Studio-Portable.exe` mit Node.js LTS (`lts/*`).
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.1.0 – Rebranding zu ScopeOS 4K & ScopeOS Studio (2026-12-25)
+
+### Highlights
+- **Neuer Projektname:** Die Firmware läuft ab sofort unter dem Namen **ScopeOS 4K**, die Windows-Desktop-App unter **ScopeOS Studio** (`Daddelgreis74/scopeos-4k`).
+- **Einheitliche Release-Pakete:** `scopeos-update.tar.gz`, `scopeos-4k-sdcard.zip`, `ScopeOS-Studio-Setup-2.1.0.exe` und `ScopeOS-Studio-Portable.exe`.
+- **Abwärtskompatibel:** Das Self-Update (`demo.sh`) erkennt ab `v2.1.0` sowohl `scopeos-update.tar.gz` als auch `yizhan-update.tar.gz`.
+
+---
+
 ## v2.0.1 – USB-Netzwerk-Umschalter im HDMI-Menü (2026-12-15)
 
 ### Highlights

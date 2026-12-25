@@ -72,7 +72,7 @@ function setupUpdater() {
   ipcMain.handle('update:download', () => runDownloadAndInstall());
   ipcMain.handle('update:install', () => runDownloadAndInstall());
   ipcMain.handle('update:open-releases', () => {
-    shell.openExternal('https://github.com/Daddelgreis74/yizhan-4k-firmware/releases');
+    shell.openExternal('https://github.com/Daddelgreis74/scopeos-4k/releases');
   });
 }
 
@@ -91,7 +91,7 @@ function createWindow() {
     minHeight: 700,
     backgroundColor: '#0b1120',
     icon: path.join(__dirname, 'assets', 'icon.png'),
-    title: `YIZHAN 4K Studio v${app.getVersion()}`,
+    title: `ScopeOS Studio v${app.getVersion()}`,
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
