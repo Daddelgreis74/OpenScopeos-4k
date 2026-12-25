@@ -1,4 +1,4 @@
-# ScopeOS 4K – Open-Source-Firmware für 4K-Mikroskopkameras (`v2.1.0`)
+# OpenScopeOS 4K – Open-Source-Firmware für 4K-Mikroskopkameras (`v2.1.0`)
 
 100 % eigenständige C++-Kamera-Engine (`yizhan_engine`, komplett ohne Hersteller-`cardv` / `zkgui`) und Thingino-inspiriertes Self-Update-System für 4K-Digitalmikroskop-Kameras auf Basis von **SigmaStar SSC8836 / Mercury6** (u. a. **YIZHAN 4K Ultra HD**, **Board-Revision `ZS_ISP_4K6_HUUKA_V1.0`**, **GalaxyCore GC8613 4K Sensor**, **Linux `4.9.227`**, `armv7-a+fp`, `glibc 2.30`).
 
