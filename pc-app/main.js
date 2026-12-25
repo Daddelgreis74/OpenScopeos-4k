@@ -72,7 +72,7 @@ function setupUpdater() {
   ipcMain.handle('update:download', () => runDownloadAndInstall());
   ipcMain.handle('update:install', () => runDownloadAndInstall());
   ipcMain.handle('update:open-releases', () => {
-    shell.openExternal('https://github.com/Daddelgreis74/scopeos-4k/releases');
+    shell.openExternal('https://github.com/Daddelgreis74/OpenScopeos-4k/releases');
   });
 }
 

@@ -4,7 +4,7 @@
 
 Läuft **komplett ohne MicroSD-Karte** direkt aus dem internen 16-MB-SPI-NOR-Flash (`mtd2`, Einstellungen persistent in `/customer/yizhan_app.cfg`), schaltet beim Booten automatisch zwischen **USB-UVC-Webcam** (direkt am PC für **ScopeOS Studio**) und **USB-Host-Modus** (Maus & Tastatur am USB-C-Hub) um und unterstützt Self-Updates per **MicroSD-Karte oder USB-Stick** (`scopeos-update.tar.gz`, abwärtskompatibel zu `yizhan-update.tar.gz`).
 
-> **Repository:** [`Daddelgreis74/scopeos-4k`](https://github.com/Daddelgreis74/scopeos-4k) · **PC-App:** **ScopeOS Studio** (`pc-app/`)
+> **Repository:** [`Daddelgreis74/OpenScopeos-4k`](https://github.com/Daddelgreis74/OpenScopeos-4k) · **PC-App:** **ScopeOS Studio** (`pc-app/`)
 
 ---
 

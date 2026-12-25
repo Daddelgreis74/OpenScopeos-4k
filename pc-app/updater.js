@@ -4,7 +4,7 @@ const path = require('path');
 const os = require('os');
 const { spawn } = require('child_process');
 
-const GITHUB_API_URL = 'https://api.github.com/repos/Daddelgreis74/scopeos-4k/releases/latest';
+const GITHUB_API_URL = 'https://api.github.com/repos/Daddelgreis74/OpenScopeos-4k/releases/latest';
 const MAX_REDIRECTS = 5;
 
 function isAllowedDownloadUrl(rawUrl) {
