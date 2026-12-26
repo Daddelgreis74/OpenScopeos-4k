@@ -1,4 +1,4 @@
-name: Build ScopeOS 4K Firmware
+name: Build OpenScopeOS 4K Firmware
 
 on:
   push:
@@ -37,25 +37,25 @@ jobs:
           cp build/yizhan_probe build/yizhan_app build/yizhan_flash build/yizhan_engine dist/custom/
           cp -r sdcard/custom/* dist/custom/ 2>/dev/null || true
           chmod +x dist/custom/boot.sh dist/custom/sysupgrade dist/custom/www/cgi-bin/api.sh 2>/dev/null || true
-          (cd dist && zip -r ../scopeos-4k-sdcard.zip custom)
+          (cd dist && zip -r ../openscopeos-4k-sdcard.zip custom)
 
-      - name: Pack firmware update (scopeos-update.tar.gz)
+      - name: Pack firmware update (openscopeos-update.tar.gz)
         run: |
-          python3 scripts/pack_firmware.py firmware/base_rootfs.cpio.gz dist/custom scopeos-update.tar.gz
-          ls -lh scopeos-update.tar.gz
+          python3 scripts/pack_firmware.py firmware/base_rootfs.cpio.gz dist/custom openscopeos-update.tar.gz
+          ls -lh openscopeos-update.tar.gz
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: scopeos-4k-firmware
+          name: openscopeos-4k-firmware
           path: |
-            scopeos-4k-sdcard.zip
-            scopeos-update.tar.gz
+            openscopeos-4k-sdcard.zip
+            openscopeos-update.tar.gz
 
       - name: Publish GitHub Release on tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            scopeos-4k-sdcard.zip
-            scopeos-update.tar.gz
+            openscopeos-4k-sdcard.zip
+            openscopeos-update.tar.gz

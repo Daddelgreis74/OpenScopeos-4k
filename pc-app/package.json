@@ -1,7 +1,7 @@
 {
-  "name": "scopeos-studio",
-  "version": "2.1.0",
-  "description": "ScopeOS Studio – 4K USB-Mikroskop Desktop App",
+  "name": "openscopeos-studio",
+  "version": "2.2.0",
+  "description": "OpenScopeOS Studio – 4K USB-Mikroskop Desktop App",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -12,8 +12,8 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "de.scopeos.studio",
-    "productName": "ScopeOS Studio",
+    "appId": "de.openscopeos.studio",
+    "productName": "OpenScopeOS Studio",
     "directories": {
       "output": "dist"
     },
@@ -37,13 +37,13 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "ScopeOS Studio",
+      "shortcutName": "OpenScopeOS Studio",
       "installerIcon": "assets/icon.ico",
       "uninstallerIcon": "assets/icon.ico",
-      "artifactName": "ScopeOS-Studio-Setup-${version}.exe"
+      "artifactName": "OpenScopeOS-Studio-Setup-${version}.exe"
     },
     "portable": {
-      "artifactName": "ScopeOS-Studio-Portable.exe"
+      "artifactName": "OpenScopeOS-Studio-Portable.exe"
     }
   }
 }

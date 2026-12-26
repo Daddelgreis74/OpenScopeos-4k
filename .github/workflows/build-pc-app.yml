@@ -1,4 +1,4 @@
-name: Build ScopeOS Studio (PC App)
+name: Build OpenScopeOS Studio (PC App)
 
 on:
   push:
@@ -36,7 +36,7 @@ jobs:
       - name: Upload Windows Installer & Portable artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: scopeos-studio-win
+          name: openscopeos-studio-win
           path: pc-app/dist/*.exe
 
       - name: Attach to GitHub Release on tag

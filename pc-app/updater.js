@@ -4,7 +4,7 @@ const path = require('path');
 const os = require('os');
 const { spawn } = require('child_process');
 
-const GITHUB_API_URL = 'https://api.github.com/repos/Daddelgreis74/OpenScopeos-4k/releases/latest';
+const GITHUB_API_URL = 'https://api.github.com/repos/Daddelgreis74/OpenScopeOS-4K/releases/latest';
 const MAX_REDIRECTS = 5;
 
 function isAllowedDownloadUrl(rawUrl) {
@@ -57,7 +57,7 @@ function fetchJson(url, redirects = 0) {
       url,
       {
         headers: {
-          'User-Agent': 'scopeos-studio-updater',
+          'User-Agent': 'openscopeos-studio-updater',
           Accept: 'application/vnd.github+json'
         },
         timeout: 10000
@@ -101,7 +101,7 @@ function downloadFile(url, destPath, onProgress, redirects = 0) {
     const req = https.get(
       url,
       {
-        headers: { 'User-Agent': 'scopeos-studio-updater' },
+        headers: { 'User-Agent': 'openscopeos-studio-updater' },
         timeout: 30000
       },
       (res) => {
