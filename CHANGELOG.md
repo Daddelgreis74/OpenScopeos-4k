@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.2.0 – OpenScopeOS 4K & OpenScopeOS Studio (2026-12-26)
+
+### Highlights
+- **Einheitliches Branding:** Firmware/OSD, Windows-App, GitHub-Repository (`Daddelgreis74/OpenScopeOS-4K`) und alle Release-Pakete sind vollständig auf **OpenScopeOS 4K** und **OpenScopeOS Studio** vereinheitlicht.
+- **Neue Release-Pakete:** `openscopeos-update.tar.gz`, `openscopeos-4k-sdcard.zip`, `OpenScopeOS-Studio-Setup-2.2.0.exe` und `OpenScopeOS-Studio-Portable.exe`.
+- **Abwärtskompatibel:** Das Self-Update (`demo.sh`) erkennt `openscopeos-update.tar.gz`, `scopeos-update.tar.gz` und `yizhan-update.tar.gz`.
+
+---
+
 ## v2.1.0 – Rebranding zu ScopeOS 4K & ScopeOS Studio (2026-12-25)
 
 ### Highlights

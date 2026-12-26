@@ -72,7 +72,7 @@ function setupUpdater() {
   ipcMain.handle('update:download', () => runDownloadAndInstall());
   ipcMain.handle('update:install', () => runDownloadAndInstall());
   ipcMain.handle('update:open-releases', () => {
-    shell.openExternal('https://github.com/Daddelgreis74/OpenScopeos-4k/releases');
+    shell.openExternal('https://github.com/Daddelgreis74/OpenScopeOS-4K/releases');
   });
 }
 
@@ -91,7 +91,7 @@ function createWindow() {
     minHeight: 700,
     backgroundColor: '#0b1120',
     icon: path.join(__dirname, 'assets', 'icon.png'),
-    title: `ScopeOS Studio v${app.getVersion()}`,
+    title: `OpenScopeOS Studio v${app.getVersion()}`,
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
